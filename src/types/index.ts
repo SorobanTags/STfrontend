@@ -35,6 +35,12 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+/** A skill tag on a student's profile and how many peers have endorsed it */
+export interface UserSkill {
+  name: string;
+  endorsementCount: number;
+}
+
 export interface User {
   id: string;
   stellarAddress: string;
@@ -45,6 +51,7 @@ export interface User {
   role: UserRole;
   isVerified: boolean;
   createdAt: string;
+  skills?: UserSkill[];
 }
 
 /** Available quality levels for a lesson's video */
@@ -83,6 +90,22 @@ export interface CourseModule {
   lessons: Lesson[];
 }
 
+export interface CourseTestimonial {
+  id: string;
+  name: string;
+  role: string;
+  quote: string;
+  /** 1–5 integer star rating */
+  rating: number;
+  avatarUrl?: string | null;
+}
+
+/** A course a student should complete or be enrolled in before taking another course */
+export interface CoursePrerequisite {
+  id: string;
+  title: string;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -115,6 +138,8 @@ export interface Course {
   _count: { enrollments: number };
   rating?: number;
   reviewCount?: number;
+  testimonials?: CourseTestimonial[];
+  prerequisites?: CoursePrerequisite[];
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
 }

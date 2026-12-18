@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { NetworkStatusBanner } from '@/components/ui/NetworkStatusBanner';
+import { MobileAppPrompt } from '@/components/ui/MobileAppPrompt';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { createQueryClient } from '@/lib/query-client';
 import { I18nProvider } from '@/lib/i18n';
@@ -22,6 +23,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <NetworkStatusBanner />
+          <MobileAppPrompt
+            iosUrl={process.env.NEXT_PUBLIC_IOS_APP_URL}
+            androidUrl={process.env.NEXT_PUBLIC_ANDROID_APP_URL}
+          />
           {children}
           <CookieConsentBanner />
         </ToastProvider>

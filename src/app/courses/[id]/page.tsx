@@ -6,6 +6,7 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { CourseTestimonials } from '@/components/courses/CourseTestimonials';
 import LazyCourseSection from '@/components/courses/LazyCourseSection';
 
 // Metadata and JSON-LD are handled by the server layout at
@@ -98,6 +99,8 @@ export default async function CoursePage({ params }: Props) {
             </div>
 
             <CurriculumAccordion modules={course.modules ?? []} />
+
+            <CourseTestimonials testimonials={course.testimonials ?? []} />
           </div>
 
           <aside className="space-y-6 rounded-3xl border border-ink-100 bg-white p-6 shadow-sm">

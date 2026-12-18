@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProfilePage from '../page';
@@ -27,6 +27,9 @@ vi.mock('@/lib/api/services', () => ({
   },
   uploadsApi: {
     uploadAvatar: vi.fn(),
+  },
+  tagsApi: {
+    search: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -93,6 +96,46 @@ describe('ProfilePage', () => {
       email: 'ada.king@example.com',
     });
     expect(await screen.findByText('Saved')).toBeInTheDocument();
+  });
+
+  it('shows saved skills with their endorsement counts', async () => {
+    getMeMock.mockResolvedValue({
+      ...baseUser,
+      skills: [
+        { name: 'Tailoring', endorsementCount: 1 },
+        { name: 'Baking', endorsementCount: 3 },
+      ],
+    } as any);
+
+    render(<ProfilePage />);
+
+    const list = await screen.findByRole('list', { name: /skill endorsements/i });
+    expect(within(list).getByText(/Tailoring/)).toBeInTheDocument();
+    expect(within(list).getByText(/1 endorsement$/)).toBeInTheDocument();
+    expect(within(list).getByText(/3 endorsements$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /remove tag tailoring/i })).toBeInTheDocument();
+  });
+
+  it('sends the edited skill names when saving', async () => {
+    const user = userEvent.setup();
+    getMeMock.mockResolvedValue({
+      ...baseUser,
+      skills: [{ name: 'Tailoring', endorsementCount: 2 }],
+    } as any);
+    updateMeMock.mockResolvedValue(baseUser as any);
+
+    render(<ProfilePage />);
+
+    await screen.findByDisplayValue('Ada Lovelace');
+    const skillsInput = screen.getByRole('combobox');
+    await user.type(skillsInput, 'Baking{Enter}');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(updateMeMock).toHaveBeenCalledWith(
+        expect.objectContaining({ skills: ['Tailoring', 'Baking'] })
+      );
+    });
   });
 
   it('renders the error banner when getMe rejects', async () => {

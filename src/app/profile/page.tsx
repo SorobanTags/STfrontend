@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usersApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { AvatarUpload } from '@/components/ui/AvatarUpload';
+import { TagInput } from '@/components/ui/TagInput';
 import { Breadcrumb } from '@/components/ui';
 import { ProfileCompletion } from '@/components/dashboard/ProfileCompletion';
 import type { User as UserType } from '@/types';
@@ -25,6 +26,7 @@ export default function ProfilePage() {
   const [name,  setName]  = useState('');
   const [email, setEmail] = useState('');
   const [bio,   setBio]   = useState('');
+  const [skills, setSkills] = useState<string[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -36,6 +38,7 @@ export default function ProfilePage() {
         setName(u.name ?? '');
         setEmail(u.email ?? '');
         setBio(u.bio ?? '');
+        setSkills(u.skills?.map((s) => s.name) ?? []);
       })
       .catch((e) => { if (mounted) setError(e?.message ?? 'Failed to load profile'); })
       .finally(() => { if (mounted) setLoading(false); });
@@ -52,6 +55,7 @@ export default function ProfilePage() {
         name:  name.trim(),
         email: email.trim() || undefined,
         bio:   bio.trim()   || undefined,
+        skills,
       });
       setMe(updated);
       updateUser({ name: updated.name, email: updated.email });
@@ -171,6 +175,39 @@ export default function ProfilePage() {
                   placeholder="Tell students about your skills…"
                 />
               </label>
+
+              <div>
+                <label htmlFor="profile-skills" className="text-xs font-medium text-ink-500">
+                  Skills
+                </label>
+                <div className="mt-1">
+                  <TagInput
+                    id="profile-skills"
+                    value={skills}
+                    onChange={setSkills}
+                    placeholder="Add a skill, e.g. Tailoring…"
+                  />
+                </div>
+                <p className="text-[11px] text-ink-400 mt-1">
+                  Peers can endorse the skills you list.
+                </p>
+
+                {(me?.skills?.length ?? 0) > 0 && (
+                  <ul aria-label="Skill endorsements" className="mt-3 flex flex-wrap gap-2">
+                    {me?.skills?.map((s) => (
+                      <li
+                        key={s.name}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-leaf-200 bg-leaf-50 px-2.5 py-1 text-xs font-medium text-leaf-700"
+                      >
+                        {s.name}
+                        <span className="text-ink-500">
+                          · {s.endorsementCount} {s.endorsementCount === 1 ? 'endorsement' : 'endorsements'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button

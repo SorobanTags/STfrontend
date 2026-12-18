@@ -46,5 +46,8 @@ export type { FAQAccordionProps } from './FAQAccordion';
 export { CookieConsentBanner } from './CookieConsentBanner';
 export type { CookieConsentBannerProps } from './CookieConsentBanner';
 
+export { MobileAppPrompt } from './MobileAppPrompt';
+export type { MobileAppPromptProps } from './MobileAppPrompt';
+
 export { AnimatedCounter } from './AnimatedCounter';
 export type { AnimatedCounterProps } from './AnimatedCounter';
