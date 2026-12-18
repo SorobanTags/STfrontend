@@ -43,6 +43,10 @@ interface VideoControlsProps {
   onSpeed: (rate: number) => void;
   onSubtitles: () => void;
   onFullscreen: () => void;
+  /** Whether the controls are currently visible (hidden while auto-hidden) */
+  visible?: boolean;
+  /** Called when the user opens the keyboard shortcuts help dialog */
+  onShowShortcuts?: () => void;
 }
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -54,6 +58,7 @@ export function VideoControls({
   autoplay, onAutoplayChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
+  visible = true, onShowShortcuts,
 }: VideoControlsProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const keyboardBtnRef = useRef<HTMLButtonElement>(null);
@@ -73,7 +78,13 @@ export function VideoControls({
   }, []);
 
   return (
-    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5">
+    <div
+      className={cn(
+        'absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5',
+        !visible && 'opacity-0 pointer-events-none',
+      )}
+      aria-hidden={!visible}
+    >
       {/* Seek bar */}
       <input
         type="range"
@@ -84,6 +95,8 @@ export function VideoControls({
         onChange={(e) => onSeek(parseFloat(e.target.value))}
         className="w-full h-1 accent-saffron-500 cursor-pointer"
         aria-label="Seek"
+        aria-valuetext={`${formatDuration(Math.floor(currentTime))} of ${formatDuration(Math.floor(duration))}`}
+        tabIndex={visible ? 0 : -1}
       />
 
       {/* Controls row */}
