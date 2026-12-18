@@ -384,13 +384,22 @@ export function Header() {
                           );
                         })}
                       </div>
-                      <Link
-                        href="/courses"
-                        onClick={() => setMegaOpen(false)}
-                        className="mt-5 inline-flex items-center border-t border-ink-100 pt-4 text-sm font-semibold text-sorobanlard-primary hover:text-sorobanlard-mid"
-                      >
-                        Browse all courses <span aria-hidden="true" className="ml-1">→</span>
-                      </Link>
+                      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-ink-100 pt-4">
+                        <Link
+                          href="/courses"
+                          onClick={() => setMegaOpen(false)}
+                          className="inline-flex items-center text-sm font-semibold text-sorobanlard-primary hover:text-sorobanlard-mid"
+                        >
+                          Browse all courses <span aria-hidden="true" className="ml-1">→</span>
+                        </Link>
+                        <Link
+                          href="/categories"
+                          onClick={() => setMegaOpen(false)}
+                          className="inline-flex items-center text-sm font-semibold text-sorobanlard-primary hover:text-sorobanlard-mid"
+                        >
+                          All categories <span aria-hidden="true" className="ml-1">→</span>
+                        </Link>
+                      </div>
                     </div>
 
                     <aside className="rounded-lg bg-ink-50 p-3">

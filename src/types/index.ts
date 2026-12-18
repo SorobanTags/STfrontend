@@ -323,6 +323,18 @@ export interface BundleSummary {
   courseCount: number;
 }
 
+// ── Learning paths ───────────────────────────────────────────────────────
+
+export interface LearningPath {
+  id: string;
+  title: string;
+  description: string | null;
+  /** Ordered course ids; the array order is the recommended learning sequence. */
+  courseIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ── Gift ─────────────────────────────────────────────────────────────────
 
 export type GiftStatus = 'PENDING' | 'CLAIMED' | 'EXPIRED';

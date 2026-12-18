@@ -6,6 +6,7 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { CoursePreviewVideo } from '@/components/courses/CoursePreviewVideo';
 import LazyCourseSection from '@/components/courses/LazyCourseSection';
 
 // Metadata and JSON-LD are handled by the server layout at
@@ -65,7 +66,13 @@ export default async function CoursePage({ params }: Props) {
         <div className="grid gap-10 lg:grid-cols-[1.7fr_0.9fr]">
           <div className="space-y-6">
             <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video">
-              {course.thumbnailUrl ? (
+              {course.previewVideoUrl ? (
+                <CoursePreviewVideo
+                  src={course.previewVideoUrl}
+                  poster={course.thumbnailUrl}
+                  courseTitle={course.title}
+                />
+              ) : course.thumbnailUrl ? (
                 <Image
                   src={course.thumbnailUrl}
                   alt={course.title}

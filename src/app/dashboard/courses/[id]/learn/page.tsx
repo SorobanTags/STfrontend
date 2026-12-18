@@ -15,7 +15,13 @@ import { AutoplayCountdown } from '@/components/learn/AutoplayCountdown';
 import NotesPanel from '@/components/learn/NotesPanel';
 import { QuizComponent } from '@/components/learn/QuizComponent';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
-import type { Course, Enrollment, Lesson } from '@/types';
+import { QnaSection } from '@/components/player';
+import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import type { Course, Enrollment, Lesson, QnaQuestion } from '@/types';
+
+// Stable empty list so QnaSection's reset effect doesn't fire on every render.
+// Q&A threads are not yet served by the API; questions are kept in local state.
+const NO_QNA_QUESTIONS: QnaQuestion[] = [];
 
 // ── Dynamic import: heavy client-only video player ─────────────────────────
 const VideoPlayer = dynamic(
@@ -40,6 +46,7 @@ export default function LearnPage() {
   const pathname = usePathname();
   const router = useRouter();
   const requestedLessonId = searchParams.get("lesson");
+  const currentUser = useAuthStore((s) => s.user);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -332,6 +339,15 @@ export default function LearnPage() {
           >
             Resources
           </button>
+          <button
+            onClick={() => setSidebarTab('qa')}
+            className={cn(
+              'flex-1 py-2 text-sm font-medium',
+              sidebarTab === 'qa' ? 'text-saffron-600' : 'text-ink-500',
+            )}
+          >
+            Q&amp;A
+          </button>
         </div>
 
         <div className="overflow-y-auto p-2">
@@ -399,6 +415,17 @@ export default function LearnPage() {
               ) : (
                 <p>No resources for this lesson.</p>
               )}
+            </div>
+          )}
+
+          {sidebarTab === 'qa' && (
+            <div className="p-2">
+              <QnaSection
+                lessonId={activeLesson?.id}
+                lessonTitle={activeLesson?.title}
+                questions={NO_QNA_QUESTIONS}
+                currentUser={{ name: currentUser?.name ?? 'You', avatarUrl: currentUser?.avatarUrl ?? null }}
+              />
             </div>
           )}
         </div>

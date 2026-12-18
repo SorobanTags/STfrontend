@@ -10,6 +10,7 @@ import type {
   Category,
   Announcement,
   Bundle,
+  LearningPath,
   StudentEnrollmentRow,
   StudentDetail,
   SavedPaymentMethod,
@@ -22,6 +23,7 @@ const isBrowser = typeof window !== "undefined";
 const ANNOUNCEMENTS_STORAGE_KEY = "sorobanlard_announcements";
 const NOTIFICATIONS_STORAGE_KEY = "sorobanlard_notifications";
 const PAYMENT_METHODS_STORAGE_KEY = "sorobanlard_payment_methods";
+const LEARNING_PATHS_STORAGE_KEY = "sorobanlard_learning_paths";
 
 const readStorage = <T>(key: string, fallback: T): T => {
   if (!isBrowser) return fallback;
@@ -447,6 +449,85 @@ export const announcementsApi = {
       const stored = readStorage<Announcement[]>(ANNOUNCEMENTS_STORAGE_KEY, []);
       writeStorage(
         ANNOUNCEMENTS_STORAGE_KEY,
+        stored.filter((item) => item.id !== id),
+      );
+    }
+  },
+};
+
+// ----------------------------------------------------------
+// Instructor learning paths (curriculum builder)
+// Falls back to localStorage until the backend endpoints exist.
+// ----------------------------------------------------------
+export const learningPathsApi = {
+  list: async (): Promise<LearningPath[]> => {
+    try {
+      const { data } = await apiClient.get<ApiResponse<LearningPath[]>>(
+        "/users/me/learning-paths",
+      );
+      return data.data;
+    } catch {
+      return readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+    }
+  },
+
+  create: async (payload: {
+    title: string;
+    description?: string | null;
+    courseIds: string[];
+  }): Promise<LearningPath> => {
+    try {
+      const { data } = await apiClient.post<ApiResponse<LearningPath>>(
+        "/users/me/learning-paths",
+        payload,
+      );
+      return data.data;
+    } catch {
+      const now = new Date().toISOString();
+      const path: LearningPath = {
+        id: `learning-path-${Date.now()}`,
+        title: payload.title,
+        description: payload.description ?? null,
+        courseIds: payload.courseIds,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      writeStorage(LEARNING_PATHS_STORAGE_KEY, [path, ...stored]);
+      return path;
+    }
+  },
+
+  update: async (
+    id: string,
+    payload: Partial<Pick<LearningPath, "title" | "description" | "courseIds">>,
+  ): Promise<LearningPath> => {
+    try {
+      const { data } = await apiClient.patch<ApiResponse<LearningPath>>(
+        `/users/me/learning-paths/${id}`,
+        payload,
+      );
+      return data.data;
+    } catch {
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      const current = stored.find((item) => item.id === id);
+      if (!current) throw new Error("Learning path not found");
+      const updated = { ...current, ...payload, updatedAt: new Date().toISOString() };
+      writeStorage(
+        LEARNING_PATHS_STORAGE_KEY,
+        stored.map((item) => (item.id === id ? updated : item)),
+      );
+      return updated;
+    }
+  },
+
+  remove: async (id: string): Promise<void> => {
+    try {
+      await apiClient.delete(`/users/me/learning-paths/${id}`);
+    } catch {
+      const stored = readStorage<LearningPath[]>(LEARNING_PATHS_STORAGE_KEY, []);
+      writeStorage(
+        LEARNING_PATHS_STORAGE_KEY,
         stored.filter((item) => item.id !== id),
       );
     }

@@ -18,6 +18,15 @@ describe('QnaSection', () => {
     await upvote(vi.fn().mockRejectedValue(new Error('x')));
     expect(await screen.findByRole('button', { name: /upvote this question/i })).toHaveTextContent('1');
   });
+  it('posts a new question via onSubmitQuestion and shows it at the top', async () => {
+    const onSubmitQuestion = vi.fn().mockResolvedValue(undefined);
+    render(<QnaSection questions={[]} onSubmitQuestion={onSubmitQuestion} currentUser={{ name: 'Ada' }} />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'How do I deploy?' } });
+    fireEvent.change(screen.getByPlaceholderText(/add any detail/i), { target: { value: 'Using the CLI tool.' } });
+    fireEvent.click(screen.getByRole('button', { name: /post question/i }));
+    expect(await screen.findByText('How do I deploy?')).toBeInTheDocument();
+    expect(onSubmitQuestion).toHaveBeenCalledWith('How do I deploy?', 'Using the CLI tool.');
+  });
   it('resets questions and search only when lessonId changes', () => {
     const { rerender } = render(<QnaSection lessonId="a" questions={[q('1', 'Alpha')]} />);
     fireEvent.change(search(), { target: { value: 'Alp' } });

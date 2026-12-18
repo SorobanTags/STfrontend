@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
   BookOpen,
+  Route,
   Video,
   BarChart2,
   Bell,
@@ -47,6 +48,7 @@ const INSTRUCTOR_NAV: NavItem[] = [
   { href: '/dashboard/instructor/courses', label: 'My Courses', icon: BookOpen },
   { href: '/dashboard/courses/create', label: 'New Course', icon: Video },
   { href: '/dashboard/instructor/announcements', label: 'Announcements', icon: Bell },
+  { href: '/dashboard/instructor/learning-paths', label: 'Learning Paths', icon: Route },
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
 

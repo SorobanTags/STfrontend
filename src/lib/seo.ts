@@ -33,6 +33,7 @@ export const PUBLIC_ROUTES: Array<{
 }> = [
     { path: '/', changeFrequency: 'daily', priority: 1 },
     { path: '/courses', changeFrequency: 'daily', priority: 0.9 },
+    { path: '/categories', changeFrequency: 'weekly', priority: 0.8 },
     { path: '/pricing', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/signup', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/help', changeFrequency: 'monthly', priority: 0.5 },
