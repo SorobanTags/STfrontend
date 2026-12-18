@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { QuickStats } from '@/components/dashboard/QuickStats';
 import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
 import { OnboardingModal } from '@/components/dashboard/OnboardingModal';
+import { DashboardTour } from '@/components/dashboard/DashboardTour';
 import { StreakTracker } from '@/components/dashboard/StreakTracker';
 import { BottomTabs } from '@/components/layout/BottomTabs';
 import {
@@ -119,6 +120,7 @@ function CourseGridSection() {
 function DashboardContent() {
   const { user } = useAuthStore();
   const [userName, setUserName] = useState(user?.name ?? 'Student');
+  const [tourActive, setTourActive] = useState(false);
 
   useEffect(() => {
     if (user?.name) {
@@ -133,7 +135,8 @@ function DashboardContent() {
 
   return (
     <div>
-      <OnboardingModal />
+      <OnboardingModal onClose={() => setTourActive(true)} />
+      <DashboardTour active={tourActive} />
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 lg:col-span-8">
@@ -151,18 +154,18 @@ function DashboardContent() {
             </div>
             <div className="hidden md:flex gap-2">
               <Link href="/dashboard/courses" className="btn-secondary">My Courses</Link>
-              <Link href="/" className="btn-primary">Browse</Link>
+              <Link href="/" className="btn-primary" data-tour="browse">Browse</Link>
             </div>
           </div>
 
-          <section className="mb-6">
+          <section className="mb-6" data-tour="continue-learning">
             <h2 className="section-heading">Continue learning</h2>
             <Suspense fallback={<ContinueLearningSkeletonList count={2} />}>
               <ContinueLearningSection />
             </Suspense>
           </section>
 
-          <section className="mb-6">
+          <section className="mb-6" data-tour="recommended">
             <h2 className="section-heading">Recommended for you</h2>
             <Suspense fallback={<CourseGridSkeleton count={3} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" />}>
               <CourseGridSection />
@@ -170,7 +173,7 @@ function DashboardContent() {
           </section>
         </div>
 
-        <aside className="col-span-12 lg:col-span-4 space-y-4">
+        <aside className="col-span-12 lg:col-span-4 space-y-4" data-tour="stats">
           <Suspense fallback={<QuickStatsSkeleton />}>
             <QuickStatsSection />
           </Suspense>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Check, Eye, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Eye, Plus, Search, Trash2 } from 'lucide-react';
 import { BulkActionBar, type BulkActionType } from '@/components/instructor/BulkActionBar';
 import { useToastContext } from '@/components/ui/ToastProvider';
 import { coursesApi, usersApi } from '@/lib/api/services';
@@ -277,6 +277,13 @@ export default function InstructorCoursesPage() {
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         View
+                      </Link>
+                      <Link
+                        href={`/dashboard/instructor/courses/${course.id}/seo`}
+                        className="ml-2 inline-flex items-center gap-2 rounded-lg border border-[#D3D0F2] px-2.5 py-1.5 text-xs font-medium text-[#26215C] hover:bg-[#F7F5FF]"
+                      >
+                        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                        SEO
                       </Link>
                     </td>
                   </tr>
