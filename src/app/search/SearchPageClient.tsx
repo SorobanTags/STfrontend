@@ -15,12 +15,8 @@ import {
 } from '@/components/search/SearchResultsLoadingState';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { Pagination } from '@/components/ui/Pagination';
-import {
-  useSearchStore,
-  durationToBucket,
-  normalizeSearchText,
-  DEFAULT_PRICE_RANGE,
-} from '@/lib/hooks/use-search-store';
+import { useSearchStore, durationToBucket, DEFAULT_PRICE_RANGE } from '@/lib/hooks/use-search-store';
+import { fuzzyFilter } from '@/lib/search/fuzzy-search';
 import type { Course } from '@/types';
 
 // Mock courses data — in production, fetch from API
@@ -272,15 +268,14 @@ function SearchPageContent() {
     // Copy so the in-place sort below never mutates the source array.
     let results = [...MOCK_COURSES];
 
-    // Filter by search query
+    // Filter by search query (fuzzy matching tolerates typos)
     if (query) {
-      const queryNormalized = normalizeSearchText(query);
-      results = results.filter(
-        (course) =>
-          normalizeSearchText(course.title).includes(queryNormalized) ||
-          (course.description ? normalizeSearchText(course.description).includes(queryNormalized) : false) ||
-          (course.instructor?.name ? normalizeSearchText(course.instructor.name).includes(queryNormalized) : false),
-      );
+      results = fuzzyFilter(results, query, (course) => [
+        course.title,
+        course.description,
+        course.instructor?.name,
+        course.category,
+      ]);
     }
 
     // Filter by selected categories

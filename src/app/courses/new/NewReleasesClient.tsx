@@ -5,6 +5,7 @@ import { coursesApi } from "@/lib/api/services";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { CourseCardSkeleton } from "@/components/courses/CourseCardSkeleton";
 import { Pagination } from "@/components/ui/Pagination";
+import { Breadcrumb } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/types";
 
@@ -133,6 +134,15 @@ export function NewReleasesClient() {
   return (
     <main className="min-h-screen bg-ink-50">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Courses", href: "/courses" },
+            { label: "New Releases" },
+          ]}
+          className="mb-6"
+        />
+
         <header className="mb-8">
           <p className="mb-2 text-sm font-semibold text-saffron-600">
             Recently published

@@ -254,6 +254,7 @@ export function CourseCarousel({
                   <div
                     key={i}
                     ref={i === 0 ? firstItemRef : undefined}
+                    data-testid="course-card-skeleton"
                     className={cn(CARD_WIDTH_CLASS, 'shrink-0 snap-start')}
                   >
                     <CourseCardSkeleton />

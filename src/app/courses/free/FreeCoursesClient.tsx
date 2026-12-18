@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { coursesApi } from '@/lib/api/services';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { CourseCardSkeleton } from '@/components/courses/CourseCardSkeleton';
+import { Breadcrumb } from '@/components/ui';
 import type { Course } from '@/types';
 
 const PAGE_SIZE = 24;
@@ -93,6 +94,15 @@ export function FreeCoursesClient() {
 
   return (
     <main className="mx-auto max-w-[1280px] px-6 py-12 xl:px-10">
+      <Breadcrumb
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'Courses', href: '/courses' },
+          { label: 'Free Courses' },
+        ]}
+        className="mb-6"
+      />
+
       <div className="max-w-2xl">
         <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-sorobanlard-primary">
           Free learning

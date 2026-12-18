@@ -78,6 +78,39 @@ beforeEach(() => {
   HTMLElement.prototype.scrollTo = scrollTo as unknown as typeof HTMLElement.prototype.scrollTo;
 });
 
+describe('CourseCarousel loading skeleton', () => {
+  it('renders skeleton placeholders instead of course cards while loading', () => {
+    render(
+      <CourseCarousel
+        title="Bestsellers"
+        seeAllHref="/courses"
+        courses={[]}
+        loading
+        skeletonCount={3}
+      />,
+    );
+
+    expect(screen.getAllByTestId('course-card-skeleton')).toHaveLength(3);
+    expect(screen.queryAllByTestId('course-card')).toHaveLength(0);
+    expect(screen.queryByText('No courses to show here yet.')).not.toBeInTheDocument();
+  });
+
+  it('replaces skeletons with real course cards once loading completes', () => {
+    const { rerender } = render(
+      <CourseCarousel title="Bestsellers" seeAllHref="/courses" courses={[]} loading />,
+    );
+
+    expect(screen.getAllByTestId('course-card-skeleton').length).toBeGreaterThan(0);
+
+    rerender(
+      <CourseCarousel title="Bestsellers" seeAllHref="/courses" courses={COURSES} loading={false} />,
+    );
+
+    expect(screen.queryAllByTestId('course-card-skeleton')).toHaveLength(0);
+    expect(screen.getAllByTestId('course-card')).toHaveLength(COURSES.length);
+  });
+});
+
 describe('CourseCarousel scroll state', () => {
   it('disables the prev arrow at scrollLeft === 0 and enables the next arrow', () => {
     renderCarousel();

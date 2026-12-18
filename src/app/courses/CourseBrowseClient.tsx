@@ -9,6 +9,7 @@ import { CourseCard } from '@/components/courses/CourseCard';
 import { CourseCardSkeleton } from '@/components/skeletons';
 import { FilterSidebar } from '@/components/courses/FilterSidebar';
 import { Pagination } from '@/components/ui/Pagination';
+import { Breadcrumb } from '@/components/ui';
 import { CompareBar } from '@/components/courses/CompareBar';
 import { useInfiniteScroll } from '@/lib/hooks/useInfiniteScroll';
 import { cn } from '@/lib/utils';
@@ -240,6 +241,15 @@ function CourseBrowsePageContent() {
   return (
     <div className="min-h-screen bg-ink-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <Breadcrumb
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Courses', href: '/courses' },
+            { label: 'Browse Courses' },
+          ]}
+          className="mb-4"
+        />
 
         {/* ── Page header ── */}
         <div className="mb-6">
