@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings, Repeat, Bookmark,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -30,6 +30,14 @@ interface VideoControlsProps {
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
   onAutoplayChange: (enabled: boolean) => void;
+  /** Whether loop mode is currently enabled */
+  loop: boolean;
+  /** Called when the user toggles the loop switch */
+  onLoopChange: (enabled: boolean) => void;
+  /** Whether the current video is bookmarked as watch later */
+  watchLater: boolean;
+  /** Called when the user toggles the watch later bookmark */
+  onWatchLaterToggle: () => void;
   /** Currently active quality level */
   quality: VideoQualityLevel;
   /** Map of available quality URLs — keys that are present become selectable */
@@ -52,6 +60,7 @@ export function VideoControls({
   playing, currentTime, duration, volume, muted, speed,
   subtitlesOn, isFullscreen, hasCaptions,
   autoplay, onAutoplayChange,
+  loop, onLoopChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
 }: VideoControlsProps) {
@@ -249,6 +258,24 @@ export function VideoControls({
             />
           </span>
           Autoplay
+        </button>
+
+        {/* Loop toggle */}
+        <button
+          type="button"
+          onClick={() => onLoopChange(!loop)}
+          className={cn(
+            'flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border transition-colors',
+            loop
+              ? 'border-saffron-400 text-saffron-300 bg-saffron-500/20 hover:bg-saffron-500/30'
+              : 'border-white/20 text-white/60 hover:text-white hover:border-white/40',
+          )}
+          aria-pressed={loop}
+          aria-label={loop ? 'Loop mode on — click to turn off' : 'Loop mode off — click to turn on'}
+          title="Loop this section"
+        >
+          <Repeat className="w-3 h-3" aria-hidden="true" />
+          Loop
         </button>
 
         {/* Fullscreen */}
