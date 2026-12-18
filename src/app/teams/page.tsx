@@ -126,7 +126,7 @@ export default function TeamsPage() {
     <div className="min-h-screen bg-[#FAF9FF] text-[#26215C]">
       <Header />
 
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1} className="outline-none">
         {/* ── Hero Section ── */}
         <section className="relative overflow-hidden bg-gradient-to-b from-[#F4F2FF] to-[#FAF9FF] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-6 text-center lg:px-8">

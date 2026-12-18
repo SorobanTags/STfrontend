@@ -106,8 +106,14 @@ export default function SignupPage() {
                   }`}
                   placeholder="Your full name"
                   aria-invalid={!!errors.name}
+                  aria-describedby={errors.name ? 'name-error' : undefined}
+                  aria-required="true"
                 />
-                {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+                {errors.name && (
+                  <p id="name-error" role="alert" className="mt-1 text-xs text-red-600">
+                    {errors.name}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -125,8 +131,14 @@ export default function SignupPage() {
                   }`}
                   placeholder="you@example.com"
                   aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  aria-required="true"
                 />
-                {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+                {errors.email && (
+                  <p id="email-error" role="alert" className="mt-1 text-xs text-red-600">
+                    {errors.email}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -144,8 +156,14 @@ export default function SignupPage() {
                   }`}
                   placeholder="Create a password"
                   aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                  aria-required="true"
                 />
-                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
+                {errors.password && (
+                  <p id="password-error" role="alert" className="mt-1 text-xs text-red-600">
+                    {errors.password}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -163,8 +181,14 @@ export default function SignupPage() {
                   }`}
                   placeholder="Confirm your password"
                   aria-invalid={!!errors.confirmPassword}
+                  aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
+                  aria-required="true"
                 />
-                {errors.confirmPassword && <p className="mt-1 text-xs text-red-600">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && (
+                  <p id="confirmPassword-error" role="alert" className="mt-1 text-xs text-red-600">
+                    {errors.confirmPassword}
+                  </p>
+                )}
               </div>
 
               <label className="inline-flex items-start gap-2 text-sm text-[#26215C]">
@@ -173,6 +197,9 @@ export default function SignupPage() {
                   checked={values.acceptTerms}
                   onChange={(event) => setValues((prev) => ({ ...prev, acceptTerms: event.target.checked }))}
                   className="mt-0.5 h-4 w-4 rounded border-[#B3ADDF] text-[#7F77DD] focus:ring-[#7F77DD]"
+                  aria-invalid={!!errors.acceptTerms}
+                  aria-describedby={errors.acceptTerms ? 'acceptTerms-error' : undefined}
+                  aria-required="true"
                 />
                 <span>
                   I agree to the{' '}
@@ -182,7 +209,11 @@ export default function SignupPage() {
                   .
                 </span>
               </label>
-              {errors.acceptTerms && <p className="text-xs text-red-600">{errors.acceptTerms}</p>}
+              {errors.acceptTerms && (
+                <p id="acceptTerms-error" role="alert" className="text-xs text-red-600">
+                  {errors.acceptTerms}
+                </p>
+              )}
 
               <button
                 type="submit"

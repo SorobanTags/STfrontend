@@ -145,10 +145,16 @@ export default function ContactPage() {
                     placeholder="John Doe"
                     disabled={isSubmitting}
                     aria-invalid={!!errors.name}
+                    aria-describedby={errors.name ? 'name-error' : undefined}
+                    aria-required="true"
                   />
                   {errors.name && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" />
+                    <p
+                      id="name-error"
+                      role="alert"
+                      className="mt-1 flex items-center gap-1 text-xs text-red-600"
+                    >
+                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
                       {errors.name}
                     </p>
                   )}
@@ -172,10 +178,16 @@ export default function ContactPage() {
                     placeholder="you@example.com"
                     disabled={isSubmitting}
                     aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? 'email-error' : undefined}
+                    aria-required="true"
                   />
                   {errors.email && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" />
+                    <p
+                      id="email-error"
+                      role="alert"
+                      className="mt-1 flex items-center gap-1 text-xs text-red-600"
+                    >
+                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
                       {errors.email}
                     </p>
                   )}
@@ -197,6 +209,8 @@ export default function ContactPage() {
                     }`}
                     disabled={isSubmitting}
                     aria-invalid={!!errors.subject}
+                    aria-describedby={errors.subject ? 'subject-error' : undefined}
+                    aria-required="true"
                   >
                     {subjects.map((subject) => (
                       <option key={subject} value={subject}>
@@ -205,8 +219,12 @@ export default function ContactPage() {
                     ))}
                   </select>
                   {errors.subject && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" />
+                    <p
+                      id="subject-error"
+                      role="alert"
+                      className="mt-1 flex items-center gap-1 text-xs text-red-600"
+                    >
+                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
                       {errors.subject}
                     </p>
                   )}
@@ -229,10 +247,16 @@ export default function ContactPage() {
                     placeholder="Tell us how we can help you..."
                     disabled={isSubmitting}
                     aria-invalid={!!errors.message}
+                    aria-describedby={errors.message ? 'message-error' : undefined}
+                    aria-required="true"
                   />
                   {errors.message && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" />
+                    <p
+                      id="message-error"
+                      role="alert"
+                      className="mt-1 flex items-center gap-1 text-xs text-red-600"
+                    >
+                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
                       {errors.message}
                     </p>
                   )}

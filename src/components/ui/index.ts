@@ -19,6 +19,9 @@ export type { ConfirmDialogProps } from './ConfirmDialog';
 export { RouteAnnouncer } from './RouteAnnouncer';
 export type { RouteAnnouncerProps } from './RouteAnnouncer';
 
+export { SkipLink } from './SkipLink';
+export type { SkipLinkProps } from './SkipLink';
+
 export { FileUpload } from './FileUpload';
 export type { FileUploadProps } from './FileUpload';
 

@@ -226,6 +226,7 @@ export function QuizComponent({
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
+            aria-label="Retake quiz"
             onClick={handleRetake}
             className="inline-flex items-center gap-2 rounded-lg bg-sorobanlard-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sorobanlard-mid"
           >
@@ -235,6 +236,7 @@ export function QuizComponent({
           {onContinue && (
             <button
               type="button"
+              aria-label="Continue to next lecture"
               onClick={onContinue}
               className="inline-flex items-center gap-2 rounded-lg border border-ink-200 px-4 py-2 text-sm font-medium text-ink-700 transition-colors hover:bg-ink-50"
             >

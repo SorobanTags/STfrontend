@@ -107,11 +107,11 @@ export function Sidebar() {
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className="absolute right-2 top-[1.125rem] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition-colors hover:bg-ink-50 hover:text-ink-700"
       >
-        {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+        {collapsed ? <ChevronRight aria-hidden="true" className="h-4 w-4" /> : <ChevronLeft aria-hidden="true" className="h-4 w-4" />}
       </button>
 
       {/* Navigation */}
-      <nav className={cn('flex-1 py-4 space-y-0.5', collapsed ? 'px-2' : 'px-3')}>
+      <nav aria-label="Dashboard navigation" className={cn('flex-1 py-4 space-y-0.5', collapsed ? 'px-2' : 'px-3')}>
         {nav.map(({ href, label, icon: Icon, showWishlistCount }) => {
           const active = pathname === href || pathname.startsWith(href + '/');
           return (
@@ -121,8 +121,8 @@ export function Sidebar() {
               active
                 ? 'bg-saffron-50 text-saffron-700'
                 : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900',
-            )} aria-label={collapsed ? label : undefined} title={collapsed ? label : undefined}>
-              <Icon className={cn('h-4 w-4 flex-shrink-0', active ? 'text-saffron-600' : 'text-ink-400')} />
+            )} aria-label={collapsed ? label : undefined} title={collapsed ? label : undefined} aria-current={active ? 'page' : undefined}>
+              <Icon aria-hidden="true" className={cn('h-4 w-4 flex-shrink-0', active ? 'text-saffron-600' : 'text-ink-400')} />
               {!collapsed && label}
               {!collapsed && showWishlistCount && wishlistCount > 0 && (
                 <span
@@ -166,7 +166,7 @@ export function Sidebar() {
             collapsed ? 'justify-center px-2' : 'gap-2.5 px-3',
           )}
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut aria-hidden="true" className="w-4 h-4" />
           {!collapsed && 'Sign out'}
         </button>
 

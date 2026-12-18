@@ -27,14 +27,16 @@ export function QuickStats({ stats = [] }: { stats?: Stats[] }) {
   const gridClass = GRID_COLS_MAP[count] ?? 'grid-cols-1 sm:grid-cols-3';
 
   return (
-    <div className={`grid ${gridClass} gap-3`}>
-      {stats.map((s) => (
-        <div key={s.id} className="card p-3 text-center">
-          <div className="text-sm text-ink-500">{s.label}</div>
-          <div className="text-lg font-semibold text-ink-900 mt-1">{s.value}</div>
-        </div>
-      ))}
-    </div>
+    <section aria-label="Learning statistics">
+      <dl className={`grid ${gridClass} gap-3`}>
+        {stats.map((s) => (
+          <div key={s.id} className="card p-3 text-center">
+            <dt className="text-sm text-ink-500">{s.label}</dt>
+            <dd className="text-lg font-semibold text-ink-900 mt-1">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

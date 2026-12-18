@@ -176,6 +176,7 @@ export function VideoControls({
                   return (
                     <li key={q} role="option" aria-selected={isSelected}>
                       <button
+                        aria-label={`Set video quality to ${qualityLabel(q)}`}
                         onClick={() => {
                           onQualityChange(q);
                           setQualityOpen(false);

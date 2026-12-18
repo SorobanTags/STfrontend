@@ -19,20 +19,35 @@ export function ContinueLearning({ items = [] }: Props) {
   }
 
   return (
-    <div className="space-y-3">
-      {items.map((c) => (
-        <Link key={c.id} href={c.href} className="card p-3 flex items-center gap-3">
-          <div className="w-12 h-8 bg-ink-100 rounded-md flex-shrink-0" />
-          <div className="flex-1">
-            <div className="text-sm font-medium text-ink-900">{c.title}</div>
-            <div className="w-full h-2 bg-ink-100 rounded mt-2 overflow-hidden">
-              <div className="h-2 bg-saffron-500" style={{ width: `${Math.min(100, c.progress)}%` }} />
-            </div>
-          </div>
-          <div className="text-xs text-ink-500">{Math.round(c.progress)}%</div>
-        </Link>
-      ))}
-    </div>
+    <section aria-label="Continue learning">
+      <ul className="space-y-3">
+        {items.map((c) => (
+          <li key={c.id}>
+            <Link
+              href={c.href}
+              className="card p-3 flex items-center gap-3"
+              aria-label={`Continue ${c.title}, ${Math.round(c.progress)}% complete`}
+            >
+              <div aria-hidden="true" className="w-12 h-8 bg-ink-100 rounded-md flex-shrink-0" />
+              <div className="flex-1">
+                <div className="text-sm font-medium text-ink-900">{c.title}</div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={Math.round(c.progress)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${c.title} progress`}
+                  className="w-full h-2 bg-ink-100 rounded mt-2 overflow-hidden"
+                >
+                  <div className="h-2 bg-saffron-500" style={{ width: `${Math.min(100, c.progress)}%` }} />
+                </div>
+              </div>
+              <div aria-hidden="true" className="text-xs text-ink-500">{Math.round(c.progress)}%</div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

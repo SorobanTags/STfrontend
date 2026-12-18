@@ -266,6 +266,7 @@ export default function NotesPanel({
               Timestamp will be captured automatically
             </span>
             <button
+              aria-label="Save note"
               onClick={handleSave}
               disabled={!text.trim() || isSaving}
               className="flex items-center gap-1 text-xs font-medium text-white bg-saffron-500

@@ -71,7 +71,7 @@ export function TopBar() {
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-[#3C3489] lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
         </button>
 
         <Link href="/" className="shrink-0 font-display text-xl font-semibold tracking-tight text-white">
@@ -86,7 +86,7 @@ export function TopBar() {
             onClick={() => setCategoriesOpen((prev) => !prev)}
           >
             Categories
-            <ChevronDown className={`h-4 w-4 transition-transform ${categoriesOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${categoriesOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {categoriesOpen && (
@@ -116,10 +116,11 @@ export function TopBar() {
           onSubmit={handleSearch}
           className="mx-auto hidden w-full max-w-2xl items-center rounded-full border border-[#3C3489] bg-white px-4 py-2 lg:flex"
         >
-          <Search className="h-4 w-4 text-[#3C3489]" />
+          <Search aria-hidden="true" className="h-4 w-4 text-[#3C3489]" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label="Search for courses, skills, and instructors"
             placeholder="Search for courses, skills, and instructors"
             className="ml-2 w-full bg-transparent text-sm text-[#26215C] placeholder:text-[#6B66A6] focus:outline-none"
           />
@@ -138,16 +139,20 @@ export function TopBar() {
             </>
           ) : (
             <>
-              <Link href="/notifications" className="relative rounded-lg p-2 text-white hover:bg-[#3C3489]" aria-label="Notifications">
-                <Bell className="h-5 w-5" />
+              <Link
+                href="/notifications"
+                className="relative rounded-lg p-2 text-white hover:bg-[#3C3489]"
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+              >
+                <Bell aria-hidden="true" className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#7F77DD] px-1 text-[10px] font-semibold text-white">
+                  <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#7F77DD] px-1 text-[10px] font-semibold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </Link>
               <Link href="/dashboard/courses" className="rounded-lg p-2 text-white hover:bg-[#3C3489]" aria-label="Cart">
-                <ShoppingCart className="h-5 w-5" />
+                <ShoppingCart aria-hidden="true" className="h-5 w-5" />
               </Link>
               <Link href="/dashboard/courses" className="flex items-center gap-2 rounded-full bg-[#3C3489] px-2 py-1.5 pr-3 text-sm font-medium hover:bg-[#7F77DD]">
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#7F77DD] text-xs font-semibold text-white">
@@ -162,7 +167,7 @@ export function TopBar() {
         <div className="ml-2 lg:ml-auto lg:hidden">
           {isConnected ? (
             <Link href="/dashboard/courses" aria-label="Account" className="inline-flex rounded-full bg-[#3C3489] p-2 text-white hover:bg-[#7F77DD]">
-              <UserCircle2 className="h-5 w-5" />
+              <UserCircle2 aria-hidden="true" className="h-5 w-5" />
             </Link>
           ) : (
             <Link href="/login" className="rounded-lg bg-[#7F77DD] px-3 py-2 text-sm font-semibold text-white">
@@ -175,10 +180,11 @@ export function TopBar() {
       {mobileOpen && (
         <div className="border-t border-[#3C3489] bg-[#26215C] px-4 pb-4 pt-3 lg:hidden">
           <form onSubmit={handleSearch} className="mb-3 flex items-center rounded-full border border-[#3C3489] bg-white px-4 py-2">
-            <Search className="h-4 w-4 text-[#3C3489]" />
+            <Search aria-hidden="true" className="h-4 w-4 text-[#3C3489]" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-label="Search courses"
               placeholder="Search courses"
               className="ml-2 w-full bg-transparent text-sm text-[#26215C] placeholder:text-[#6B66A6] focus:outline-none"
             />
