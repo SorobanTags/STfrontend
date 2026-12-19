@@ -42,12 +42,16 @@ export default function CreateCoursePage() {
   const [loading,     setLoading]     = useState(false);
   const [txStep,      setTxStep]      = useState('');
   const [error,       setError]       = useState<string | null>(null);
+  const [isDragging,  setIsDragging]  = useState(false);
 
   const courseId = generateCourseId(category || 'COURSE');
 
-  const handleThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadThumbnail = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Please choose an image file for the thumbnail.');
+      return;
+    }
+    setError(null);
     setThumbnail(file);
     try {
       const { url } = await uploadsApi.upload(file, 'thumbnail');
@@ -55,6 +59,20 @@ export default function CreateCoursePage() {
     } catch (err) {
       console.error('Thumbnail upload failed', err);
     }
+  };
+
+  const handleThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadThumbnail(file);
+  };
+
+  const handleThumbnailDrop = async (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await uploadThumbnail(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -206,7 +224,15 @@ export default function CreateCoursePage() {
         {/* Thumbnail */}
         <div className="card p-5">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">Course thumbnail</h2>
-          <label className="block">
+          <label
+            className="block"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleThumbnailDrop}
+          >
             <input
               type="file"
               accept="image/*"
@@ -214,9 +240,11 @@ export default function CreateCoursePage() {
               className="sr-only"
             />
             <div className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-              thumbnailUrl
-                ? 'border-leaf-300 bg-leaf-50'
-                : 'border-ink-200 hover:border-saffron-300 hover:bg-saffron-50'
+              isDragging
+                ? 'border-saffron-400 bg-saffron-50'
+                : thumbnailUrl
+                  ? 'border-leaf-300 bg-leaf-50'
+                  : 'border-ink-200 hover:border-saffron-300 hover:bg-saffron-50'
             }`}>
               {thumbnailUrl ? (
                 <div>
@@ -226,7 +254,9 @@ export default function CreateCoursePage() {
               ) : (
                 <>
                   <Upload className="w-6 h-6 text-ink-300 mx-auto mb-2" />
-                  <p className="text-sm text-ink-500">Click to upload thumbnail</p>
+                  <p className="text-sm text-ink-500">
+                    {isDragging ? 'Drop image to upload' : 'Click or drag and drop to upload thumbnail'}
+                  </p>
                   <p className="text-xs text-ink-400 mt-1">PNG, JPG up to 5MB</p>
                 </>
               )}
