@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  PictureInPicture2, RectangleHorizontal,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -26,6 +27,12 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
+  /** Available caption tracks (label + language) */
+  captionTracks?: CaptionTrackOption[];
+  /** Currently selected caption track language */
+  activeCaptionLang?: string;
+  /** Called when the user picks a caption track */
+  onCaptionTrackChange?: (lang: string) => void;
   /** Whether autoplay is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
@@ -43,6 +50,16 @@ interface VideoControlsProps {
   onSpeed: (rate: number) => void;
   onSubtitles: () => void;
   onFullscreen: () => void;
+  /** Whether picture-in-picture is currently active */
+  isPip?: boolean;
+  /** Whether the browser supports picture-in-picture for this video */
+  pipSupported?: boolean;
+  /** Called when the user toggles picture-in-picture */
+  onPipToggle?: () => void;
+  /** Whether theater (wide) mode is currently active */
+  isTheater?: boolean;
+  /** Called when the user toggles theater mode */
+  onTheaterToggle?: () => void;
 }
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -54,6 +71,8 @@ export function VideoControls({
   autoplay, onAutoplayChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
+  isPip = false, pipSupported = false, onPipToggle,
+  isTheater = false, onTheaterToggle,
 }: VideoControlsProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const keyboardBtnRef = useRef<HTMLButtonElement>(null);
@@ -250,6 +269,44 @@ export function VideoControls({
           </span>
           Autoplay
         </button>
+
+        {/* Picture-in-picture — only offered when the browser supports it */}
+        {pipSupported && onPipToggle && (
+          <button
+            type="button"
+            onClick={onPipToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isPip
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isPip ? 'Exit picture-in-picture' : 'Enter picture-in-picture'}
+            aria-pressed={isPip}
+            title={isPip ? 'Exit picture-in-picture' : 'Picture-in-picture'}
+          >
+            <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Theater mode */}
+        {onTheaterToggle && (
+          <button
+            type="button"
+            onClick={onTheaterToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isTheater
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
+            aria-pressed={isTheater}
+            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+          >
+            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
 
         {/* Fullscreen */}
         <button
