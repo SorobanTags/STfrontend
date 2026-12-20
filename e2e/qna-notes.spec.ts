@@ -213,6 +213,8 @@ test.describe("Q&A section", () => {
   test("posts a question and asserts it appears at the top of the list", async ({
     page,
   }) => {
+    await page.getByRole("tab", { name: "Q&A" }).click();
+
     const titleInput = page.getByRole("textbox", { name: /title/i }).or(
       page.locator("#qna-title"),
     );
@@ -239,6 +241,7 @@ test.describe("Q&A section", () => {
     page,
   }) => {
     // Post a question first so there is one owned by the viewer
+    await page.getByRole("tab", { name: "Q&A" }).click();
     const titleInput = page.locator("#qna-title");
     const bodyInput = page.locator("#qna-body");
     const postButton = page.getByRole("button", { name: /post question/i });
@@ -263,6 +266,7 @@ test.describe("Q&A section", () => {
     page,
   }) => {
     // Post a new question (will have no replies — unanswered)
+    await page.getByRole("tab", { name: "Q&A" }).click();
     const titleInput = page.locator("#qna-title");
     const bodyInput = page.locator("#qna-body");
 
@@ -305,17 +309,14 @@ test.describe("Notes panel", () => {
     await openLearnPage(page);
   });
 
-  test("export control is not visible when there are no notes", async ({
+  test("export control is disabled when there are no notes", async ({
     page,
   }) => {
-    // The Notes panel must be reachable. Try switching to Notes tab if present.
-    const notesTab = page.getByRole("button", { name: /notes/i }).first();
-    if (await notesTab.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await notesTab.click();
-    }
+    // The Notes panel must be reachable via the sidebar tabs.
+    await page.getByRole("tab", { name: /notes/i }).click();
 
-    // The Export button is only shown when notes.length > 0.
-    // With no notes, it must not be present in the DOM.
-    await expect(page.getByRole("button", { name: /export/i })).not.toBeVisible();
+    const exportButton = page.getByRole("button", { name: /export/i });
+    await expect(exportButton).toBeVisible();
+    await expect(exportButton).toBeDisabled();
   });
 });

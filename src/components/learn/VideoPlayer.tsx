@@ -333,7 +333,8 @@ const VideoPlayerInner = forwardRef<
   const handlePause = useCallback(() => {
     setPlaying(false);
     setShowControls(true);
-  }, []);
+    void saveProgress();
+  }, [saveProgress]);
 
   const handleWaiting = useCallback(() => setBuffering(true), []);
   const handlePlaying = useCallback(() => setBuffering(false), []);
@@ -341,6 +342,8 @@ const VideoPlayerInner = forwardRef<
   return (
     <div
       ref={wrapperRef}
+      role="region"
+      aria-label="Video player"
       className={`relative group bg-black rounded-lg overflow-hidden ${className}`}
       onMouseMove={resetControlsTimer}
       onMouseLeave={() => setShowControls(false)}
@@ -351,7 +354,6 @@ const VideoPlayerInner = forwardRef<
         src={activeSrc}
         className="w-full h-full"
         playsInline
-        autoPlay={autoplay}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
         onEnded={handleEnded}

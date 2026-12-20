@@ -4,7 +4,7 @@ test.describe('Help page', () => {
   test('renders main heading, contact link, and interactive FAQ accordion', async ({
     page,
   }) => {
-    await page.goto('/help', { waitUntil: 'domcontentloaded' });
+    await page.goto('/help', { waitUntil: 'networkidle' });
 
     // Assert the main help page heading is visible
     await expect(
