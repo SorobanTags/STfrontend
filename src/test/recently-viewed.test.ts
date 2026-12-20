@@ -6,7 +6,6 @@ import {
   clearRecentlyViewed,
   getRecentlyViewed,
   recordRecentlyViewed,
-  clearRecentlyViewed,
 } from '@/lib/recently-viewed';
 
 describe('recently viewed courses', () => {

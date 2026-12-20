@@ -1,12 +1,12 @@
 import React from 'react';
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import * as skeletons from '../index';
 import { CourseCardSkeleton as CoursesCourseCardSkeleton } from '@/components/courses/CourseCardSkeleton';
 
-const skeletonsDir = fileURLToPath(new URL('..', import.meta.url));
+const skeletonsDir = path.resolve(__dirname, '..');
 
 const componentModules = readdirSync(skeletonsDir)
   .filter((file) => file.endsWith('.tsx'))
@@ -16,7 +16,7 @@ const componentModules = readdirSync(skeletonsDir)
 
 const barrelModules = [
   ...new Set(
-    [...readFileSync(new URL('../index.ts', import.meta.url), 'utf8').matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(
+    [...readFileSync(path.resolve(skeletonsDir, 'index.ts'), 'utf8').matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(
       (match) => match[1],
     ),
   ),

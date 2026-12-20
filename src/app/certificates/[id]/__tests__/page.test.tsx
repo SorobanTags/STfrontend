@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CertificateVerifyPage from '../page';
-import { certificatesApi } from '@/lib/api/services';
+import { getCertificateVerification } from '@/lib/api/server';
 
-vi.mock('@/lib/api/services', () => ({
-  certificatesApi: { verify: vi.fn() },
+vi.mock('@/lib/api/server', () => ({
+  getCertificateVerification: vi.fn(),
 }));
 
 const CERT_ID = 'cert-123';
@@ -32,7 +32,7 @@ describe('Certificate verification page – social sharing', () => {
   });
 
   it('renders share buttons for a valid certificate', async () => {
-    vi.mocked(certificatesApi.verify).mockResolvedValue(validResult);
+    vi.mocked(getCertificateVerification).mockResolvedValue(validResult);
     await renderPage();
 
     expect(screen.getByText('Share this certificate')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('Certificate verification page – social sharing', () => {
   });
 
   it('does not render share buttons when the certificate is invalid', async () => {
-    vi.mocked(certificatesApi.verify).mockResolvedValue({ valid: false, reason: 'Revoked' });
+    vi.mocked(getCertificateVerification).mockResolvedValue({ valid: false, reason: 'Revoked' });
     await renderPage();
 
     expect(screen.queryByText('Share this certificate')).not.toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('Certificate verification page – social sharing', () => {
   });
 
   it('does not render share buttons when the certificate is not found', async () => {
-    vi.mocked(certificatesApi.verify).mockRejectedValue(new Error('404'));
+    vi.mocked(getCertificateVerification).mockRejectedValue(new Error('404'));
     await renderPage();
 
     expect(screen.queryByRole('button', { name: /share on linkedin/i })).not.toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('Certificate verification page – social sharing', () => {
 
   it('shares the absolute certificate URL on LinkedIn', async () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    vi.mocked(certificatesApi.verify).mockResolvedValue(validResult);
+    vi.mocked(getCertificateVerification).mockResolvedValue(validResult);
     await renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: /share on linkedin/i }));

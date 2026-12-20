@@ -7,6 +7,13 @@ const MOCK_API = 'http://127.0.0.1:3000';
 test.describe('Notifications', () => {
   test.beforeEach(async ({ page, request }) => {
     await request.post(`${MOCK_API}/__test__/notifications/reset`);
+    await page.context().addCookies([
+      {
+        name: 'sorobanlard_token',
+        value: 'notifications-e2e-token',
+        url: 'http://localhost:3001',
+      },
+    ]);
     await page.addInitScript(() => {
       window.localStorage.setItem('sorobanlard_token', 'notifications-e2e-token');
       window.localStorage.setItem('sorobanlard_address', 'GTESTSTUDENT');

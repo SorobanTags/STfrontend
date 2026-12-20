@@ -33,7 +33,7 @@ describe('Teams Landing Page (Issue #189)', () => {
     );
 
     expect(screen.getByText('Starter Team')).toBeInTheDocument();
-    expect(screen.getByText('Growth Plan')).toBeInTheDocument();
+    expect(screen.getByText('Pro Team')).toBeInTheDocument();
     expect(screen.getByText('Enterprise')).toBeInTheDocument();
   });
 

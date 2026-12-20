@@ -48,11 +48,11 @@ SorobanLard's foundational token system is documented in:
 
 ## Key Features
 
-**Public course marketplace** (`/`) — browse, search, and filter active courses by category and level without signing in. The homepage shows a category pill bar with all eight SorobanLard skill areas.
+**Public course marketplace** (`/`) — browse, search, and filter active courses by category and level without signing in. The homepage shows a category pill bar with all eight SorobanLard skill areas. The full catalogue at `/courses` keeps search, filters, sort, and page in the URL; see [docs/course-discovery.md](docs/course-discovery.md) for filter boundaries, global filtering/pagination, and `CourseCard` behaviour.
 
 **Role-aware login** (`/auth/login`) — the login page has a student/instructor toggle. First-time users pick their role here and it is set on their account.
 
-**Course learn page** (`/dashboard/courses/:id/learn`) — full-screen layout with a lesson sidebar (modules expanded/collapsed, completed lessons marked with checkmarks) and a main content area with the video player. Students click "Mark complete" after each lesson. Progress percentage updates live.
+**Course learn page** (`/dashboard/courses/:id/learn`) — full-screen layout with a lesson sidebar (modules expanded/collapsed, completed lessons marked with checkmarks) and a main content area with the video player. Students click "Mark complete" after each lesson. Progress percentage updates live. The sidebar's Lessons, Resources, Notes, and Q&A tabs follow the WAI-ARIA tabs pattern, and `?lesson=` deep links select and expand the lesson; see [docs/course-learn.md](docs/course-learn.md).
 
 **Certificate verification page** (`/certificates/:id`) — a public, shareable page showing a gold certificate with the student's name, course title, instructor, issue date, and blockchain verification status. Uses server-side rendering for fast sharing.
 

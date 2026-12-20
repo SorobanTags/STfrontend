@@ -22,11 +22,11 @@ export function AnimatedCounter({ value, suffix = '', prefix = '' }: AnimatedCou
           setHasAnimated(true);
 
           const duration = 2000; // 2 seconds
-          const startTime = Date.now();
+          const startTime = performance.now();
           const startValue = 0;
 
-          const animate = () => {
-            const elapsed = Date.now() - startTime;
+          const animate = (timestamp: number) => {
+            const elapsed = timestamp - startTime;
             const progress = Math.min(elapsed / duration, 1);
             const current = Math.floor(startValue + (value - startValue) * progress);
             setDisplayValue(current);

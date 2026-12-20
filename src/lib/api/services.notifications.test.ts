@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const patch = vi.fn();
+const { patch } = vi.hoisted(() => ({ patch: vi.fn() }));
 
 vi.mock('@/lib/api/client', () => ({
   apiClient: { get: vi.fn(), patch },

@@ -46,6 +46,13 @@ beforeEach(() => {
   scrollLeft = 0;
   scrollBy = vi.fn();
   scrollTo = vi.fn();
+  vi.mocked(useReducedMotion).mockReturnValue({
+    prefersReducedMotion: false,
+    hasManualOverride: false,
+    setManualOverride: vi.fn(),
+    clearManualOverride: vi.fn(),
+    mounted: true,
+  });
 
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
     configurable: true,
@@ -182,8 +189,8 @@ describe('CourseCarousel reduced motion autoplay', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: 500 });
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, value: 2000 });
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, value: 200 });
-    Element.prototype.scrollBy = vi.fn();
-    Element.prototype.scrollTo = vi.fn();
+    HTMLElement.prototype.scrollBy = vi.fn() as unknown as typeof HTMLElement.prototype.scrollBy;
+    HTMLElement.prototype.scrollTo = vi.fn() as unknown as typeof HTMLElement.prototype.scrollTo;
   });
 
   afterEach(() => {
@@ -210,8 +217,8 @@ describe('CourseCarousel reduced motion autoplay', () => {
       />,
     );
 
-    const scrollBySpy = vi.spyOn(Element.prototype, 'scrollBy');
-    const scrollToSpy = vi.spyOn(Element.prototype, 'scrollTo');
+    const scrollBySpy = vi.spyOn(HTMLElement.prototype, 'scrollBy');
+    const scrollToSpy = vi.spyOn(HTMLElement.prototype, 'scrollTo');
     scrollBySpy.mockClear();
     scrollToSpy.mockClear();
 
@@ -243,7 +250,7 @@ describe('CourseCarousel reduced motion autoplay', () => {
       />,
     );
 
-    const scrollBySpy = vi.spyOn(Element.prototype, 'scrollBy');
+    const scrollBySpy = vi.spyOn(HTMLElement.prototype, 'scrollBy');
     scrollBySpy.mockClear();
 
     act(() => {
@@ -276,7 +283,7 @@ describe('CourseCarousel reduced motion autoplay', () => {
       />,
     );
 
-    const scrollToSpy = vi.spyOn(Element.prototype, 'scrollTo');
+    const scrollToSpy = vi.spyOn(HTMLElement.prototype, 'scrollTo');
 
     const dotButtons = screen.getAllByRole('tab');
     expect(dotButtons.length).toBe(COURSES.length);

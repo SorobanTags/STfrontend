@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const readRepoFile = (relativePath: string) =>
-  readFileSync(new URL(`../../${relativePath}`, import.meta.url), 'utf8');
+  readFileSync(path.resolve(__dirname, '../../', relativePath), 'utf8');
 
 const guide = readRepoFile('design-system-tokens.md');
 const tokensCss = readRepoFile('src/styles/tokens.css');

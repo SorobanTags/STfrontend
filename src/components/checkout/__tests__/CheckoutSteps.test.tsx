@@ -46,7 +46,7 @@ describe('CheckoutSteps', () => {
   });
 
   it('renders step numbers for future and current steps', () => {
-    render(<CheckoutSteps steps={mockSteps} currentStep={2} />);
+    render(<CheckoutSteps steps={mockSteps} currentStep={1} />);
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('CheckoutSteps', () => {
 
   it('styles completed steps differently from incomplete steps', () => {
     const { container } = render(<CheckoutSteps steps={mockSteps} currentStep={3} />);
-    const completedStep = screen.getByText('1').closest('span');
+    const completedStep = container.querySelector('ol li span');
     expect(completedStep).toHaveClass('bg-leaf-600');
     expect(completedStep).toHaveClass('text-white');
   });

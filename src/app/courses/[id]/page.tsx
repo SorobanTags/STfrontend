@@ -9,6 +9,8 @@ import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
 import { CoursePreviewVideo } from '@/components/courses/CoursePreviewVideo';
 import LazyCourseSection from '@/components/courses/LazyCourseSection';
 import { WishlistButton } from '@/components/courses/WishlistButton';
+import { CourseTestimonials } from '@/components/courses/CourseTestimonials';
+import { getCourseInstructorLabel } from '@/lib/co-instructors';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { coursesApi } from '@/lib/api/services';
@@ -16,14 +16,6 @@ import { durationToBucket } from '@/lib/hooks/use-search-store';
 import { cn } from '@/lib/utils';
 import type { Course, Category } from '@/types';
 
-// ── Constants ─────────────────────────────────────────────────────
-const SORT_OPTIONS = [
-  { label: 'Most Relevant', value: 'relevant' },
-  { label: 'Highest Rated', value: 'rated' },
-  { label: 'Most Popular', value: 'popular' },
-  { label: 'Newest', value: 'newest' },
-] as const;
-
 const PAGE_SIZE = COURSES_PAGE_SIZE;
 
 // ── Active filter chip ────────────────────────────────────────────
@@ -32,6 +24,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-saffron-50 text-saffron-700 text-xs font-medium border border-saffron-200">
       {label}
       <button
+        type="button"
         onClick={onRemove}
         aria-label={`Remove ${label} filter`}
         className="hover:text-saffron-900 transition-colors"
@@ -44,8 +37,6 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 
 // ── Main page ─────────────────────────────────────────────────────
 export default function CourseBrowsePage() {
-  const router = useRouter();
-  const pathname = usePathname();
   return (
     <Suspense
       fallback={
@@ -77,38 +68,53 @@ function CourseBrowsePageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
 
-  // Read filter state from URL
-  const urlCategory = searchParams.get('category') ?? '';
-  const urlLevel = searchParams.get('level') ?? '';
-  const urlPrice = searchParams.get('price') ?? '';
-  const urlRating = searchParams.get('rating') ?? '';
-  const urlDuration = searchParams.get('duration') ?? '';
-  const urlSort = searchParams.get('sort') ?? 'relevant';
-  const urlSearch = searchParams.get('search') ?? '';
+  const filters = useMemo(
+    () => parseCourseDiscoveryParams(new URLSearchParams(searchParamsKey)),
+    [searchParamsKey],
+  );
+  const { search, category, level, price, rating, duration, sort, page } = filters;
+
+  const discoveryFilters = useMemo(
+    () => ({ search, category, level, price, rating, duration, sort, page: 1 }),
+    [search, category, level, price, rating, duration, sort],
+  );
+  const fullCatalogue = needsFullCatalogue(discoveryFilters);
+  const requestPage = fullCatalogue ? 1 : page;
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);   // first-page load
-  const [loadingMore, setLoadingMore] = useState(false);  // subsequent pages
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Sync filter changes to URL using router.replace (prevents polluting history stack)
-  const updateParams = useCallback((updates: Record<string, string>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    Object.entries(updates).forEach(([k, v]) => {
-      if (v) { params.set(k, v); }
-      else { params.delete(k); }
-    });
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [router, pathname, searchParams]);
+  // Filter changes replace the history entry and return to page 1.
+  const updateParams = useCallback(
+    (updates: Record<string, string>, options?: { resetPage?: boolean }) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (options?.resetPage) params.delete('page');
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+        else params.delete(key);
+      });
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [router, pathname, searchParams],
+  );
+
+  const updateFilters = useCallback(
+    (updates: Record<string, string>) => updateParams(updates, { resetPage: true }),
+    [updateParams],
+  );
 
   // Fetch categories once
   useEffect(() => {
-    coursesApi.getCategories().then(setCategories).catch(() => { });
+    coursesApi.getCategories().then(setCategories).catch(() => {});
   }, []);
 
   // Helper: apply client-side sort & price filter
@@ -147,100 +153,122 @@ function CourseBrowsePageContent() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setPage(1);
+    setError(false);
 
-    coursesApi.list({
-      category: urlCategory || undefined,
-      level: urlLevel || undefined,
-      search: urlSearch || undefined,
-      page: 1,
-      limit: PAGE_SIZE,
-    })
-      .then((res) => {
-        if (cancelled) return;
-        const filtered = applyClientFilters(res.data);
-        setCourses(filtered);
-        setTotal(res.meta.total);
-        setHasMore(res.data.length === PAGE_SIZE && filtered.length < res.meta.total);
-      })
-      .catch(() => {
+    const baseQuery = {
+      category: category || undefined,
+      level: level || undefined,
+      search: search || undefined,
+    };
+
+    async function load() {
+      try {
+        if (fullCatalogue) {
+          const first = await coursesApi.list({ ...baseQuery, page: 1, limit: PAGE_SIZE });
+          const serverTotal = first.meta?.total ?? first.data.length;
+          const serverPages = Math.max(
+            1,
+            first.meta?.totalPages ?? Math.ceil(serverTotal / PAGE_SIZE),
+          );
+          const rest = serverPages > 1
+            ? await Promise.all(
+                Array.from({ length: serverPages - 1 }, (_, index) =>
+                  coursesApi.list({ ...baseQuery, page: index + 2, limit: PAGE_SIZE }),
+                ),
+              )
+            : [];
+          if (cancelled) return;
+
+          const result = applyCourseDiscovery(
+            dedupeCourses([first, ...rest].flatMap((response) => response.data)),
+            discoveryFilters,
+          );
+          setCourses(result);
+          setTotal(result.length);
+          setTotalPages(Math.max(1, Math.ceil(result.length / PAGE_SIZE)));
+        } else {
+          const response = await coursesApi.list({ ...baseQuery, page: requestPage, limit: PAGE_SIZE });
+          if (cancelled) return;
+          const serverTotal = response.meta?.total ?? response.data.length;
+          setCourses(dedupeCourses(response.data));
+          setTotal(serverTotal);
+          setTotalPages(
+            Math.max(1, response.meta?.totalPages ?? Math.ceil(serverTotal / PAGE_SIZE)),
+          );
+        }
+      } catch {
         if (cancelled) return;
         setCourses([]);
         setTotal(0);
-      })
-      .finally(() => {
+        setTotalPages(1);
+        setError(true);
+      } finally {
         if (!cancelled) setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [urlCategory, urlLevel, urlSearch, applyClientFilters]);
-
-  // Read current page from URL parameter
-  const urlPageParam = searchParams.get('page');
-  const urlPage = urlPageParam ? parseInt(urlPageParam, 10) : 1;
-  const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
-
-  // Load next page and append
-  const fetchNextPage = useCallback(async () => {
-    if (loadingMore || loading || !hasMore) return;
-    const nextPage = page + 1;
-    setLoadingMore(true);
-
-    try {
-      const res = await coursesApi.list({
-        search: urlSearch || undefined,
-        category: urlCategory || undefined,
-        level: urlLevel || undefined,
-        page: nextPage,
-        limit: PAGE_SIZE,
-      });
-
-      if (res.data.length === 0) {
-        setHasMore(false);
-      } else {
-        const filtered = applyClientFilters(res.data);
-        setCourses((prev) => {
-          // Deduplicate — guard against race conditions
-          const seen = new Set(prev.map((c) => c.id));
-          return [...prev, ...filtered.filter((c) => !seen.has(c.id))];
-        });
-        setPage(nextPage);
-        setHasMore(res.data.length >= PAGE_SIZE);
       }
-    } catch {
-      // silently ignore network errors
-    } finally {
-      setLoadingMore(false);
     }
-  }, [loadingMore, loading, hasMore, page, urlSearch, urlCategory, urlLevel, applyClientFilters]);
 
-  const { sentinelRef } = useInfiniteScroll({
-    onLoadMore: fetchNextPage,
-    loading: loadingMore,
-    hasMore,
-  });
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [category, level, search, requestPage, fullCatalogue, reloadKey, discoveryFilters]);
 
-  // Active filter chips
-  const activeChips: { label: string; clear: () => void }[] = [];
-  if (urlSearch) activeChips.push({ label: `"${urlSearch}"`, clear: () => updateParams({ search: '' }) });
-  if (urlCategory) activeChips.push({ label: urlCategory, clear: () => updateParams({ category: '' }) });
-  if (urlLevel) activeChips.push({ label: urlLevel, clear: () => updateParams({ level: '' }) });
-  if (urlPrice) {
-    const priceLabel =
-      { free: 'Free', under20: 'Under $20', '20to50': '$20–$50', over50: 'Over $50' }[urlPrice] ??
-      urlPrice;
-    activeChips.push({ label: priceLabel, clear: () => updateParams({ price: '' }) });
+  // Keep the URL and the rendered page in sync when a deep link points past
+  // the last page of results.
+  const activePage = Math.min(Math.max(1, page), totalPages);
+  useEffect(() => {
+    if (loading || page <= totalPages) return;
+    updateParams({ page: totalPages === 1 ? '' : String(totalPages) });
+  }, [loading, page, totalPages, updateParams]);
+
+  const visibleCourses = fullCatalogue
+    ? courses.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE)
+    : courses;
+
+  const activeChips: { key: string; label: string; clear: () => void }[] = [];
+  if (search) activeChips.push({ key: 'search', label: `"${search}"`, clear: () => updateFilters({ search: '' }) });
+  if (category) activeChips.push({ key: 'category', label: category, clear: () => updateFilters({ category: '' }) });
+  if (level) activeChips.push({ key: 'level', label: level, clear: () => updateFilters({ level: '' }) });
+  if (price) {
+    activeChips.push({
+      key: 'price',
+      label: getPriceFilterLabel(price),
+      clear: () => updateFilters({ price: '' }),
+    });
   }
-  if (urlRating) {
-    activeChips.push({ label: `★ ${urlRating} & up`, clear: () => updateParams({ rating: '' }) });
+  if (rating !== null) {
+    activeChips.push({
+      key: 'rating',
+      label: `★ ${rating.toFixed(1)} & up`,
+      clear: () => updateFilters({ rating: '' }),
+    });
   }
-  if (urlDuration) {
-    const durationLabel = { short: '0–2h', medium: '3–6h', long: '7h+' }[urlDuration] ?? urlDuration;
-    activeChips.push({ label: durationLabel, clear: () => updateParams({ duration: '' }) });
+  if (duration) {
+    activeChips.push({
+      key: 'duration',
+      label: getDurationFilterLabel(duration),
+      clear: () => updateFilters({ duration: '' }),
+    });
   }
 
   const clearAll = () =>
-    updateParams({ search: '', category: '', level: '', price: '', rating: '', duration: '', sort: '' });
+    updateFilters({
+      search: '',
+      category: '',
+      level: '',
+      price: '',
+      rating: '',
+      duration: '',
+      sort: '',
+    });
+
+  const sidebarActiveCount = [
+    category,
+    level,
+    price,
+    rating !== null ? 'rating' : '',
+    duration,
+  ].filter(Boolean).length;
 
   return (
     <div className="min-h-screen bg-ink-50">
@@ -269,14 +297,16 @@ function CourseBrowsePageContent() {
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              updateParams({ search: (fd.get('q') as string) ?? '' });
+              updateFilters({ search: ((fd.get('q') as string) ?? '').trim() });
             }}
             className="flex gap-2 max-w-lg"
           >
             <input
               name="q"
-              defaultValue={urlSearch}
-              key={urlSearch}
+              type="search"
+              aria-label="Search courses"
+              defaultValue={search}
+              key={search}
               placeholder="Search courses…"
               className="input flex-1"
             />
@@ -293,16 +323,16 @@ function CourseBrowsePageContent() {
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
             categories={categories}
-            activeCategory={urlCategory}
-            activeLevel={urlLevel}
-            activePrice={urlPrice}
-            activeRating={urlRating}
-            activeDuration={urlDuration}
-            onCategory={(v) => updateParams({ category: v })}
-            onLevel={(v) => updateParams({ level: v })}
-            onPrice={(v) => updateParams({ price: v })}
-            onRating={(v) => updateParams({ rating: v })}
-            onDuration={(v) => updateParams({ duration: v })}
+            activeCategory={category}
+            activeLevel={level}
+            activePrice={price}
+            activeRating={rating === null ? '' : rating.toFixed(1)}
+            activeDuration={duration}
+            onCategory={(v) => updateFilters({ category: v })}
+            onLevel={(v) => updateFilters({ level: v })}
+            onPrice={(v) => updateFilters({ price: v })}
+            onRating={(v) => updateFilters({ rating: v })}
+            onDuration={(v) => updateFilters({ duration: v })}
             onClearAll={clearAll}
           />
 
@@ -314,26 +344,29 @@ function CourseBrowsePageContent() {
               <div className="flex items-center gap-3 flex-wrap">
                 {/* Mobile filter button */}
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(true)}
                   className="lg:hidden btn-secondary flex items-center gap-2 text-sm"
                 >
                   <SlidersHorizontal className="w-4 h-4" />
                   Filters
-                  {activeChips.length > 0 && (
+                  {sidebarActiveCount > 0 && (
                     <span className="w-4 h-4 rounded-full bg-saffron-500 text-white text-[10px] flex items-center justify-center">
-                      {activeChips.length}
+                      {sidebarActiveCount}
                     </span>
                   )}
                 </button>
 
                 {/* Results count */}
-                <p className="text-sm text-ink-500">
+                <p className="text-sm text-ink-500" role="status" aria-live="polite">
                   {loading ? (
                     <span className="inline-block w-24 h-4 rounded bg-ink-100 animate-pulse" />
+                  ) : error ? (
+                    'Could not load results'
                   ) : (
                     <>
                       <span className="font-semibold text-ink-900">{total.toLocaleString()}</span>{' '}
-                      results
+                      {total === 1 ? 'result' : 'results'}
                     </>
                   )}
                 </p>
@@ -341,13 +374,13 @@ function CourseBrowsePageContent() {
 
               {/* Sort dropdown */}
               <select
-                value={urlSort}
-                onChange={(e) => updateParams({ sort: e.target.value })}
+                value={sort}
+                onChange={(e) => updateFilters({ sort: e.target.value })}
                 className="select w-auto text-sm"
                 aria-label="Sort courses"
               >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                {COURSE_SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
             </div>
@@ -356,9 +389,10 @@ function CourseBrowsePageContent() {
             {activeChips.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-5">
                 {activeChips.map((chip) => (
-                  <FilterChip key={chip.label} label={chip.label} onRemove={chip.clear} />
+                  <FilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />
                 ))}
                 <button
+                  type="button"
                   onClick={clearAll}
                   className="text-xs text-ink-400 hover:text-ink-700 underline self-center"
                 >
@@ -375,19 +409,35 @@ function CourseBrowsePageContent() {
                   <CourseCardSkeleton key={i} />
                 ))}
               </div>
-            ) : courses.length === 0 ? (
+            ) : error ? (
+              <div className="card p-14 text-center" role="alert">
+                <p className="text-sm font-medium text-ink-700">Could not load courses</p>
+                <p className="text-xs text-ink-400 mt-1">
+                  Check your connection and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                  className="btn-primary mt-4 inline-flex"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : visibleCourses.length === 0 ? (
               <div className="card p-14 text-center">
                 <p className="text-sm font-medium text-ink-700">No courses found</p>
                 <p className="text-xs text-ink-400 mt-1">
                   Try adjusting your filters or search term.
                 </p>
-                <button onClick={clearAll} className="btn-primary mt-4 inline-flex">
-                  Clear filters
-                </button>
+                {activeChips.length > 0 && (
+                  <button type="button" onClick={clearAll} className="btn-primary mt-4 inline-flex">
+                    Clear filters
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {courses.map((course, index) => (
+                {visibleCourses.map((course, index) => (
                   <CourseCard
                     key={course.id}
                     course={course}
@@ -398,29 +448,17 @@ function CourseBrowsePageContent() {
             )}
 
             {/* Pagination */}
-            <Pagination
-              currentPage={urlPage}
-              totalPages={totalPages}
-              onPageChange={p => updateParams({ page: String(p) })}
-              className="mt-10"
-            />
-            {loadingMore && (
-              <div
-                className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                aria-live="polite"
-                aria-label="Loading more courses"
-              >
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <CourseCardSkeleton key={i} />
-                ))}
-              </div>
+            {!loading && !error && (
+              <Pagination
+                currentPage={activePage}
+                totalPages={totalPages}
+                onPageChange={(nextPage) =>
+                  updateParams({ page: nextPage === 1 ? '' : String(nextPage) })
+                }
+                updateUrl={false}
+                className="mt-10"
+              />
             )}
-            {!hasMore && !loadingMore && courses.length > 0 && (
-              <p className="select-none py-10 text-center text-sm text-ink-400">
-                You&apos;ve seen all courses
-              </p>
-            )}
-            <div ref={sentinelRef} aria-hidden="true" className="h-1" />
           </div>
         </div>
       </div>

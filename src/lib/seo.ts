@@ -65,7 +65,8 @@ export function paginationLinks(
 }
 
 export function absoluteUrl(path: string): string {
-  return `${siteUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sorobanlard.com').replace(/\/+$/, '');
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
 type PageSeo = {

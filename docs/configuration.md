@@ -27,6 +27,8 @@ Next.js reads `.env.local` only at startup, and it inlines every `NEXT_PUBLIC_` 
 | `NEXT_PUBLIC_USDC_ADDRESS` | For priced courses | none | Token contract passed as `tokenAddress` when registering a course (`src/app/dashboard/courses/create/page.tsx`, `src/app/dashboard/courses/[id]/page.tsx`). Must be a token contract on the same network. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | No | unset | Stripe publishable key (`src/lib/stripe/client.ts`). When unset, card payments are disabled and the checkout shows a notice. Use a `pk_test_` key outside production. |
 | `NEXT_PUBLIC_PLATFORM_NAME` | No | none | Listed in `.env.example`, but no code in `src/` reads it at this commit. Setting it has no effect. |
+| `NEXT_PUBLIC_IOS_APP_URL` | No | unset | iOS app store URL shown by the mobile app prompt (`src/app/providers.tsx`). When unset, the iOS link is omitted. |
+| `NEXT_PUBLIC_ANDROID_APP_URL` | No | unset | Android app store URL shown by the mobile app prompt (`src/app/providers.tsx`). When unset, the Android link is omitted. |
 
 ## Server and build variables
 

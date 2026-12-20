@@ -15,6 +15,7 @@ export interface CoursePreviewVideoProps {
  */
 export function CoursePreviewVideo({ src, poster, courseTitle }: CoursePreviewVideoProps) {
   return (
+    // eslint-disable-next-line jsx-a11y/media-has-caption -- preview videos have no caption track source
     <video
       className="h-full w-full object-cover"
       src={src}

@@ -32,7 +32,7 @@ describe('CourseCalendar', () => {
     vi.useRealTimers();
   });
 
-  it('shows the current month and today's activity by default', () => {
+  it("shows the current month and today's activity by default", () => {
     render(<CourseCalendar enrollments={enrollments} />);
 
     expect(screen.getByRole('heading', { name: 'June 2026' })).toBeInTheDocument();

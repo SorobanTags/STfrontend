@@ -326,7 +326,7 @@ export function handleRequest(request, response) {
   }
 
   respond(response, { success: false, message: 'Not found' }, 404);
-});
+}
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   createMockApiServer().listen(port, '127.0.0.1');

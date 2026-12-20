@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { TwoFactorLogin } from './TwoFactorLogin';
 
@@ -124,7 +125,7 @@ describe('TwoFactorLogin', () => {
 
     await user.click(screen.getByLabelText(/use backup code instead/i));
 
-    const backupInput = screen.getByLabelText(/backup code/i) as HTMLInputElement;
+    const backupInput = screen.getByLabelText(/^backup code$/i) as HTMLInputElement;
     expect(backupInput.value).toBe('');
   });
 });

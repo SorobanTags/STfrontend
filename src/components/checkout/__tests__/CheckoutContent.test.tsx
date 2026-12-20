@@ -6,6 +6,7 @@ import type { CartItem } from '@/lib/hooks/use-cart-store';
 
 vi.mock('@/lib/hooks/use-cart-store', () => ({
   useCartStore: vi.fn(),
+  useCartHydrated: () => true,
 }));
 
 vi.mock('@/components/checkout/OrderReview', () => ({

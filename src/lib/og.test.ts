@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const getCourseForMetadata = vi.fn();
+const { getCourseForMetadata } = vi.hoisted(() => ({ getCourseForMetadata: vi.fn() }));
 
 vi.mock('./api/server', () => ({ getCourseForMetadata }));
 

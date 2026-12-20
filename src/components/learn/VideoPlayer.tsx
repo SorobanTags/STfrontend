@@ -687,12 +687,12 @@ const VideoPlayerInner = forwardRef<
         }, CONTROLS_HIDE_DELAY_MS);
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- captions handled via <track> */}
       <video
         ref={videoRef}
         src={activeSrc}
         className="w-full h-full object-contain"
         playsInline
-        autoPlay={autoplay}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
         onEnded={handleEnded}

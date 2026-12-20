@@ -6,6 +6,7 @@ import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
 import { OnboardingModal } from '@/components/dashboard/OnboardingModal';
 import { DifficultyQuiz } from '@/components/dashboard/DifficultyQuiz';
 import { StreakTracker } from '@/components/dashboard/StreakTracker';
+import { DashboardTour } from '@/components/dashboard/DashboardTour';
 import {
   QuickStatsSkeleton,
   ContinueLearningSkeletonList,

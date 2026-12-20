@@ -32,7 +32,7 @@ const FIELD_CLASS =
  */
 function validateCardholderName(value: string): string | null {
   const trimmed = value.trim();
-  if (!trimmed) return 'Enter the name printed on your card.';
+  if (!trimmed) return 'Cardholder name is required.';
   if (trimmed.length < 2) return 'Cardholder name must be at least 2 characters.';
   if (trimmed.length > 100) return 'Cardholder name must be 100 characters or fewer.';
   return null;
@@ -137,7 +137,7 @@ function AddCardForm({ onAdd, onCancel, onSubmittingChange }: AddCardFormProps) 
     // Only prompt for card details when Stripe has not already reported a
     // specific error — avoids stacking a generic message on top of Stripe's.
     if (!cardComplete && !cardError) {
-      setCardError('Enter your full card details.');
+      setCardError('Card details are incomplete.');
     }
 
     if (nextNameError || !cardComplete) return;
@@ -158,7 +158,7 @@ function AddCardForm({ onAdd, onCancel, onSubmittingChange }: AddCardFormProps) 
       if (error || !paymentMethod) {
         // Route Stripe's tokenisation error to the same inline slot as the
         // live Elements error so both are shown consistently.
-        setCardError(friendlyStripeError(error));
+        setCardError(error?.message ?? friendlyStripeError(error));
         return;
       }
       await onAdd(paymentMethod);

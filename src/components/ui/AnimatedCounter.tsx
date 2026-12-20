@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface Props {
+export interface AnimatedCounterProps {
   value: number;
   suffix?: string;
   duration?: number;
 }
 
-export function AnimatedCounter({ value, suffix = "", duration = 2000 }: Props) {
+export function AnimatedCounter({ value, suffix = "", duration = 2000 }: AnimatedCounterProps) {
   const [display, setDisplay] = useState(0);
   const ref = useRef<HTMLSpanElement>(null);
   const hasRun = useRef(false);

@@ -1,27 +1,19 @@
 'use client';
 
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  COURSE_DURATION_OPTIONS,
+  COURSE_LEVELS,
+  COURSE_PRICE_OPTIONS,
+} from '@/lib/course-discovery';
 import type { Category } from '@/types';
-
-const LEVELS  = ['Beginner', 'Intermediate', 'Advanced'];
-const PRICES  = [
-  { label: 'Free',        value: 'free'   },
-  { label: 'Under $20',   value: 'under20' },
-  { label: '$20 – $50',   value: '20to50'  },
-  { label: 'Over $50',    value: 'over50'  },
-];
 
 const RATINGS = [
   { label: '4.5 & up',   value: '4.5' },
   { label: '4.0 & up',   value: '4.0' },
   { label: '3.5 & up',   value: '3.5' },
-];
-
-const DURATIONS = [
-  { label: '0–2 hours',  value: 'short'  },
-  { label: '3–6 hours',  value: 'medium' },
-  { label: '7+ hours',   value: 'long'   },
 ];
 
 interface Props {
@@ -57,6 +49,15 @@ export function FilterSidebar({
 
   const hasFilters = activeCount > 0;
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   const content = (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -75,6 +76,7 @@ export function FilterSidebar({
         <div className="flex items-center gap-2">
           {hasFilters && (
             <button
+              type="button"
               onClick={onClearAll}
               className="text-xs text-saffron-600 font-medium hover:underline"
             >
@@ -83,6 +85,7 @@ export function FilterSidebar({
           )}
           {/* Close only on mobile */}
           <button
+            type="button"
             onClick={onClose}
             className="lg:hidden p-1 rounded-lg hover:bg-ink-50 text-ink-400"
             aria-label="Close filters"
@@ -99,7 +102,9 @@ export function FilterSidebar({
         </p>
         <div className="space-y-1">
           <button
+            type="button"
             onClick={() => onCategory('')}
+            aria-pressed={!activeCategory}
             className={cn(
               'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors',
               !activeCategory
@@ -111,8 +116,10 @@ export function FilterSidebar({
           </button>
           {categories.map(c => (
             <button
+              type="button"
               key={c.name}
               onClick={() => onCategory(c.name)}
+              aria-pressed={activeCategory === c.name}
               className={cn(
                 'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors flex items-center justify-between',
                 activeCategory === c.name
@@ -133,10 +140,12 @@ export function FilterSidebar({
           Level
         </p>
         <div className="space-y-1">
-          {LEVELS.map(l => (
+          {COURSE_LEVELS.map(l => (
             <button
+              type="button"
               key={l}
               onClick={() => onLevel(activeLevel === l ? '' : l)}
+              aria-pressed={activeLevel === l}
               className={cn(
                 'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors',
                 activeLevel === l
@@ -156,10 +165,12 @@ export function FilterSidebar({
           Price
         </p>
         <div className="space-y-1">
-          {PRICES.map(p => (
+          {COURSE_PRICE_OPTIONS.map(p => (
             <button
+              type="button"
               key={p.value}
               onClick={() => onPrice(activePrice === p.value ? '' : p.value)}
+              aria-pressed={activePrice === p.value}
               className={cn(
                 'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors',
                 activePrice === p.value
@@ -182,8 +193,10 @@ export function FilterSidebar({
           <div className="space-y-1">
             {RATINGS.map(r => (
               <button
+                type="button"
                 key={r.value}
                 onClick={() => onRating(activeRating === r.value ? '' : r.value)}
+                aria-pressed={activeRating === r.value}
                 className={cn(
                   'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors',
                   activeRating === r.value
@@ -205,10 +218,12 @@ export function FilterSidebar({
             Duration
           </p>
           <div className="space-y-1">
-            {DURATIONS.map(d => (
+            {COURSE_DURATION_OPTIONS.map(d => (
               <button
+                type="button"
                 key={d.value}
                 onClick={() => onDuration(activeDuration === d.value ? '' : d.value)}
+                aria-pressed={activeDuration === d.value}
                 className={cn(
                   'w-full text-left px-3 py-2 rounded-xl text-sm transition-colors',
                   activeDuration === d.value
@@ -245,7 +260,12 @@ export function FilterSidebar({
             onClick={onClose}
           />
           {/* Drawer */}
-          <div className="relative w-72 bg-white h-full shadow-xl overflow-y-auto p-5 animate-slide-up">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Course filters"
+            className="relative w-72 bg-white h-full shadow-xl overflow-y-auto p-5 animate-slide-up"
+          >
             {content}
           </div>
         </div>

@@ -6,7 +6,7 @@ export interface RecommendationOptions {
 }
 
 const CATEGORY_WEIGHT = 3;
-const LEVEL_WEIGHT = 1;
+const LEVEL_WEIGHT = 2;
 const LANGUAGE_WEIGHT = 1;
 
 /**
@@ -14,7 +14,7 @@ const LANGUAGE_WEIGHT = 1;
  *
  * Relevance is based on the student's enrolled courses:
  * - same category as an enrolled course: +3
- * - same level as an enrolled course: +1
+ * - same level as an enrolled course: +2
  * - same language as an enrolled course: +1
  *
  * Ties are broken by rating, then by total enrollments. With no enrollments

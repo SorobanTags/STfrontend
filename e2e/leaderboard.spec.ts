@@ -28,7 +28,7 @@ test.describe('Leaderboard page', () => {
     await expect(thisWeek).toHaveAttribute('aria-selected', 'true');
 
     const monthRequest = page.waitForRequest(
-      (req) => req.url().includes('/api/leaderboard') && req.url().includes('period=month'),
+      (req) => req.url().includes('/api/v1/leaderboard') && req.url().includes('period=month'),
     );
 
     await thisMonth.click();
@@ -45,7 +45,7 @@ test.describe('Leaderboard page', () => {
       releaseRequest = resolve;
     });
 
-    await page.route('**/api/leaderboard**', async (route) => {
+    await page.route('**/api/v1/leaderboard**', async (route) => {
       await requestGate;
       await route.continue();
     });
@@ -63,7 +63,7 @@ test.describe('Leaderboard page', () => {
     let leaderboardCalls = 0;
     const requestedUrls: string[] = [];
 
-    await page.route('**/api/leaderboard**', async (route) => {
+    await page.route('**/api/v1/leaderboard**', async (route) => {
       leaderboardCalls += 1;
       requestedUrls.push(route.request().url());
 
@@ -85,7 +85,7 @@ test.describe('Leaderboard page', () => {
     await expect(retryButton).toBeVisible();
 
     const retryRequest = page.waitForRequest(
-      (req) => req.url().includes('/api/leaderboard') && req.url().includes('period=week'),
+      (req) => req.url().includes('/api/v1/leaderboard') && req.url().includes('period=week'),
     );
 
     await retryButton.click();

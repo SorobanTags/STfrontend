@@ -65,6 +65,12 @@ export interface VideoQualities {
   "360p"?: string;
 }
 
+export interface LessonResource {
+  id: string;
+  title: string;
+  url: string;
+}
+
 export interface Lesson {
   id: string;
   moduleId: string;
@@ -75,6 +81,7 @@ export interface Lesson {
   videoDuration: number | null; // seconds
   content: string | null;
   resourceUrl: string | null;
+  resources?: LessonResource[];
   quiz?: QuizQuestion[] | null;
   position: number;
   isFree: boolean;
@@ -95,6 +102,22 @@ export interface CourseCoInstructor {
   stellarAddress: string;
   name: string | null;
   avatarUrl: string | null;
+}
+
+/** A student-facing testimonial shown on a course detail page. */
+export interface CourseTestimonial {
+  id: string;
+  name: string;
+  role: string;
+  quote: string;
+  rating: number;
+  avatarUrl?: string | null;
+}
+
+/** A course that should be completed before enrolling in another course. */
+export interface CoursePrerequisite {
+  id: string;
+  title: string;
 }
 
 export interface Course {

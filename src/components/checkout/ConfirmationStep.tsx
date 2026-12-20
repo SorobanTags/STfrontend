@@ -155,8 +155,11 @@ export function ConfirmationStep({ receipt }: ConfirmationStepProps) {
       >
         <Award className="h-5 w-5 text-saffron-600" />
         <p className="text-sm text-saffron-800">
-          You&apos;ve earned <strong>{receipt.items.length}</strong> new course certificate
-          {receipt.items.length === 1 ? '' : 's'}! Complete each course to claim them.
+          <strong>
+            You&apos;ve earned {receipt.items.length} new course certificate
+            {receipt.items.length === 1 ? '' : 's'}!
+          </strong>{' '}
+          Complete each course to claim them.
         </p>
       </div>
     </section>

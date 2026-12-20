@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -55,7 +56,7 @@ export default defineConfig({
     {
       command: 'node e2e/mock-api-server.mjs',
       url: 'http://127.0.0.1:3000/health',
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       timeout: 30000,
     },
     {
