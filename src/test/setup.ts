@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom';
+import { expect } from 'vitest';
+import * as matchers from 'vitest-axe/matchers';
+
+expect.extend(matchers);
 
 const store = new Map<string, string>();
 const storageMock: Storage = {

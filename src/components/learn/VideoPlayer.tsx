@@ -38,6 +38,10 @@ interface VideoPlayerProps {
   autoplay?: boolean;
   /** Called when the user toggles the autoplay switch in the controls */
   onAutoplayChange?: (enabled: boolean) => void;
+  /** Whether loop mode is initially enabled (repeats the current section) */
+  loop?: boolean;
+  /** Called when the user toggles the loop switch in the controls */
+  onLoopChange?: (enabled: boolean) => void;
   /** Class name applied to the outermost wrapper */
   className?: string;
 }
@@ -46,6 +50,38 @@ interface VideoPlayerProps {
 const AUTOSAVE_INTERVAL_MS  = 30_000; // save every 30 s
 const COMPLETION_THRESHOLD  = 0.95;   // 95 %
 const CAPTIONS_STORAGE_KEY = 'sorobanlard-captions-enabled';
+const POSITION_STORAGE_PREFIX = 'sorobanlard_position';
+// Ignore stored positions this close to the start or the end of the video
+const MIN_RESUME_SECS = 5;
+const RESUME_END_MARGIN = 0.95;
+
+/** localStorage key for a lesson's saved playback position */
+export const positionStorageKey = (lessonId: string) =>
+  `${POSITION_STORAGE_PREFIX}_${lessonId}`;
+
+/** Read the saved playback position (seconds) for a lesson, or null */
+export const loadPlaybackPosition = (lessonId: string): number | null => {
+  try {
+    const raw = window.localStorage.getItem(positionStorageKey(lessonId));
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Persist the playback position (seconds) for a lesson */
+export const savePlaybackPosition = (lessonId: string, seconds: number) => {
+  try {
+    window.localStorage.setItem(
+      positionStorageKey(lessonId),
+      String(Math.floor(seconds)),
+    );
+  } catch {
+    // storage may be unavailable (private mode / quota) — never crash playback
+  }
+};
 
 function isEditableElement(element: HTMLElement | null): boolean {
   if (!element) return false;
@@ -77,6 +113,8 @@ const VideoPlayerInner = forwardRef<
   onEnded,
   autoplay = false,
   onAutoplayChange,
+  loop: loopProp = false,
+  onLoopChange,
   className = '',
 }, ref) {
   // ── Refs ──────────────────────────────────────────────────────
@@ -102,7 +140,10 @@ const VideoPlayerInner = forwardRef<
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem(CAPTIONS_STORAGE_KEY) === 'true';
   });
+  const [loop,         setLoop]         = useState(loopProp);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPip,        setIsPip]        = useState(false);
+  const [pipSupported, setPipSupported] = useState(false);
   const [buffering,    setBuffering]    = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -128,8 +169,11 @@ const VideoPlayerInner = forwardRef<
   // ── Save progress helper ──────────────────────────────────────
   const saveProgress = useCallback(async () => {
     const vid = videoRef.current;
-    if (!vid || !enrollmentId || !lessonId) return;
+    if (!vid) return;
     const watched = Math.floor(vid.currentTime);
+    // Always keep a local copy so playback can resume without the API
+    if (lessonId) savePlaybackPosition(lessonId, watched);
+    if (!enrollmentId || !lessonId) return;
     try {
       // Dynamic import keeps the heavy API client out of the initial bundle
       const { lessonsApi } = await import('@/lib/api/services');
@@ -140,13 +184,157 @@ const VideoPlayerInner = forwardRef<
     }
   }, [enrollmentId, lessonId, onProgress]);
 
+  // ── Auto-save every 30 s ──────────────────────────────────────
+  useEffect(() => {
+    saveTimerRef.current = setInterval(saveProgress, AUTOSAVE_INTERVAL_MS);
+    return () => {
+      if (saveTimerRef.current) clearInterval(saveTimerRef.current);
+    };
+  }, [saveProgress]);
+
+  // ── Save the position when the player unmounts or the lesson changes ──
+  useEffect(() => {
+    return () => {
+      const vid = videoRef.current;
+      if (!vid || !lessonId) return;
+      savePlaybackPosition(lessonId, vid.currentTime);
+    };
+  }, [lessonId]);
+
   // ── Sync subtitle track visibility ───────────────────────────
   const syncCaptionTrack = useCallback(() => {
     const track = captionsTrackRef.current?.track;
     if (track) track.mode = subtitlesOn && captionsUrl ? 'showing' : 'hidden';
   }, [captionsUrl, subtitlesOn]);
 
-  // ── Auto-hide controls after 3 s of inactivity ───────────────
+  useEffect(() => {
+    syncCaptionTrack();
+  }, [syncCaptionTrack, activeSrc]);
+
+  // ── Fullscreen change listener ────────────────────────────────
+  useEffect(() => {
+    const handleFsChange = () => {
+      const fsElement =
+        document.fullscreenElement ??
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement ??
+        null;
+      const active = !!fsElement;
+      setIsFullscreen(active);
+
+      // Mobile browsers (notably iOS Safari) can leave the player stuck in a
+      // fullscreen-sized layout after exiting, showing black bars. Re-apply
+      // the inline sizing once the fullscreen transition has settled.
+      if (!active) {
+        const wrapper = wrapperRef.current;
+        const vid = videoRef.current;
+        if (wrapper) {
+          wrapper.style.removeProperty('width');
+          wrapper.style.removeProperty('height');
+        }
+        if (vid) {
+          vid.style.removeProperty('width');
+          vid.style.removeProperty('height');
+          vid.style.removeProperty('object-fit');
+        }
+        // Force a reflow so the browser recalculates the layout immediately.
+        void wrapper?.offsetHeight;
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  // ── Picture-in-picture support + state listeners ──────────────
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    setPipSupported(
+      typeof document !== 'undefined' &&
+        document.pictureInPictureEnabled === true &&
+        typeof vid.requestPictureInPicture === 'function',
+    );
+    const handleEnter = () => setIsPip(true);
+    const handleLeave = () => setIsPip(false);
+    vid.addEventListener('enterpictureinpicture', handleEnter);
+    vid.addEventListener('leavepictureinpicture', handleLeave);
+    return () => {
+      vid.removeEventListener('enterpictureinpicture', handleEnter);
+      vid.removeEventListener('leavepictureinpicture', handleLeave);
+    };
+  }, []);
+
+  // ── Keyboard shortcuts ────────────────────────────────────────
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      // Only act when the wrapper (or something inside it) has focus,
+      // OR when no interactive element outside the player is focused.
+      const tag = (document.activeElement as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const vid = videoRef.current;
+      if (!vid) return;
+
+      switch (e.key) {
+        case ' ':
+        case 'k':
+          e.preventDefault();
+          togglePlayPause();
+          break;
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case 'm':
+        case 'M':
+          e.preventDefault();
+          handleMute();
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          handleSeek(Math.max(0, vid.currentTime - 10));
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          handleSeek(Math.min(vid.duration || Infinity, vid.currentTime + 10));
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          handleVolume(Math.min(1, vid.volume + 0.1));
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          handleVolume(Math.max(0, vid.volume - 0.1));
+          break;
+        case '0':
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '5':
+        case '6':
+        case '7':
+        case '8':
+        case '9':
+          if (vid.duration) {
+            e.preventDefault();
+            const pct = parseInt(e.key, 10) / 10;
+            handleSeek(vid.duration * pct);
+          }
+          break;
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Auto-hide controls after 5 s of inactivity ───────────────
   const resetControlsTimer = useCallback(() => {
     setShowControls(true);
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
@@ -154,7 +342,7 @@ const VideoPlayerInner = forwardRef<
       if (!shortcutsOpenRef.current && videoRef.current && !videoRef.current.paused) {
         setShowControls(false);
       }
-    }, 3000);
+    }, CONTROLS_HIDE_DELAY_MS);
   }, []);
 
   // ── Playback handlers ─────────────────────────────────────────
@@ -194,10 +382,41 @@ const VideoPlayerInner = forwardRef<
   const toggleFullscreen = useCallback(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
-    if (document.fullscreenElement) {
-      if (typeof document.exitFullscreen === 'function') void document.exitFullscreen();
-    } else if (typeof wrapper.requestFullscreen === 'function') {
-      void wrapper.requestFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const fsElement = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (fsElement) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen();
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
+    } else {
+      const el = wrapper as HTMLDivElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (el.requestFullscreen) {
+        void el.requestFullscreen();
+      } else {
+        void el.webkitRequestFullscreen?.();
+      }
+    }
+  }, []);
+
+  const togglePip = useCallback(async () => {
+    const vid = videoRef.current;
+    if (!vid || typeof document === 'undefined') return;
+    if (!document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await vid.requestPictureInPicture();
+      }
+    } catch {
+      // PiP can be rejected (e.g. no user gesture) — leave state untouched
     }
   }, []);
 
@@ -270,9 +489,22 @@ const VideoPlayerInner = forwardRef<
   }, [onComplete]);
 
   const handleEnded = useCallback(() => {
+    const vid = videoRef.current;
+    if (loop && vid) {
+      // Repeat the current section from the start instead of ending.
+      vid.currentTime = 0;
+      setCurrentTime(0);
+      void vid.play();
+      return;
+    }
     setPlaying(false);
     onEnded?.();
-  }, [onEnded]);
+  }, [loop, onEnded]);
+
+  const handleLoopChange = useCallback((enabled: boolean) => {
+    setLoop(enabled);
+    onLoopChange?.(enabled);
+  }, [onLoopChange]);
 
   const handlePlay = useCallback(() => {
     setPlaying(true);
@@ -440,15 +672,35 @@ const VideoPlayerInner = forwardRef<
   ]);
 
   return (
-    <>
-      <div
-        ref={wrapperRef}
-        role="region"
-        aria-label="Video player"
-        tabIndex={0}
-        className={`relative group bg-black rounded-lg overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${className}`}
-        onMouseMove={resetControlsTimer}
-        onMouseLeave={() => setShowControls(false)}
+    <div
+      ref={wrapperRef}
+      className={`relative group bg-black rounded-lg overflow-hidden ${
+        isFullscreen ? 'w-screen h-screen' : ''
+      } ${className}`}
+      onMouseMove={resetControlsTimer}
+      onMouseLeave={() => {
+        if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+        controlsTimerRef.current = setTimeout(() => {
+          if (videoRef.current && !videoRef.current.paused) {
+            setShowControls(false);
+          }
+        }, CONTROLS_HIDE_DELAY_MS);
+      }}
+    >
+      <video
+        ref={videoRef}
+        src={activeSrc}
+        className="w-full h-full object-contain"
+        playsInline
+        autoPlay={autoplay}
+        onLoadedMetadata={handleLoadedMetadata}
+        onTimeUpdate={handleTimeUpdate}
+        onEnded={handleEnded}
+        onPlay={handlePlay}
+        onPause={handlePause}
+        onWaiting={handleWaiting}
+        onPlaying={handlePlaying}
+        onClick={togglePlayPause}
       >
         {/* eslint-disable-next-line jsx-a11y/media-has-caption -- captions are rendered conditionally via <track> */}
         <video
@@ -529,7 +781,34 @@ const VideoPlayerInner = forwardRef<
           triggerRef={shortcutsButtonRef}
         />
       )}
-    </>
+
+      <VideoControls
+        playing={playing}
+        currentTime={currentTime}
+        duration={duration}
+        volume={volume}
+        muted={muted}
+        speed={speed}
+        quality={quality}
+        videoQualities={videoQualities}
+        subtitlesOn={subtitlesOn}
+        isFullscreen={isFullscreen}
+        autoplay={autoplay}
+        visible={showControls}
+        onPlayPause={togglePlayPause}
+        onSeek={handleSeek}
+        onVolumeChange={handleVolume}
+        onMuteToggle={handleMute}
+        onSpeedChange={handleSpeedChange}
+        onQualityChange={handleQualityChange}
+        onSubtitlesToggle={() => setSubtitlesOn((v) => !v)}
+        onFullscreenToggle={toggleFullscreen}
+        onAutoplayChange={onAutoplayChange}
+        isPip={isPip}
+        pipSupported={pipSupported}
+        onPipToggle={togglePip}
+      />
+    </div>
   );
 });
 

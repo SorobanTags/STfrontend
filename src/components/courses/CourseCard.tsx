@@ -98,10 +98,10 @@ function CourseCardComponent({
   }, []);
 
   return (
-    <Link href={dest} className="group block relative">
+    <Link href={dest} className="group block relative w-full min-w-0 max-w-full">
       <article
         className={cn(
-          'card overflow-hidden transition-all duration-200',
+          'card overflow-hidden transition-all duration-200 w-full min-w-0 max-w-full',
           isHovered && 'shadow-lifted -translate-y-0.5',
         )}
         onMouseEnter={handleMouseEnter}
@@ -177,9 +177,9 @@ function CourseCardComponent({
         </div>
 
         {/* ── Content ── */}
-        <div className="p-4">
-          <p className="text-xs text-saffron-600 font-medium mb-1">{course.category}</p>
-          <h3 className="text-sm font-semibold text-ink-900 mb-2 line-clamp-2 leading-snug">
+        <div className="p-3 sm:p-4 min-w-0">
+          <p className="text-xs text-saffron-600 font-medium mb-1 truncate">{course.category}</p>
+          <h3 className="text-sm font-semibold text-ink-900 mb-2 line-clamp-2 leading-snug break-words">
             {course.title}
           </h3>
           <p className="text-xs text-ink-500 mb-3 truncate">
@@ -188,8 +188,8 @@ function CourseCardComponent({
 
           {/* Star rating + review count */}
           {rating !== null && (
-            <div className="flex items-center gap-1.5 mb-3">
-              <div className="flex items-center gap-0.5" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+            <div className="flex flex-wrap items-center gap-1.5 mb-3 min-w-0">
+              <div className="flex items-center gap-0.5 shrink-0" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
                     key={star}
@@ -202,21 +202,21 @@ function CourseCardComponent({
                   />
                 ))}
               </div>
-              <span className="text-xs text-ink-500">
+              <span className="text-xs text-ink-500 truncate">
                 {rating.toFixed(1)} ({reviewCount})
               </span>
             </div>
           )}
 
           {/* Duration + students */}
-          <div className="flex items-center gap-3 text-xs text-ink-500 mb-3">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              {duration}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500 mb-3 min-w-0">
+            <span className="flex items-center gap-1 min-w-0">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{duration}</span>
             </span>
             {course.studentCount != null && (
-              <span className="flex items-center gap-1">
-                <Users className="w-3.5 h-3.5" />
+              <span className="flex items-center gap-1 min-w-0">
+                <Users className="w-3.5 h-3.5 shrink-0" />
                 {course.studentCount.toLocaleString()}
               </span>
             )}

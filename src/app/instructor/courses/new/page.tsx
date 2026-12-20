@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -12,6 +12,10 @@ import {
 import { coursesApi, uploadsApi, lessonsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { cn, generateCourseId, usdcToStroops } from '@/lib/utils';
+import {
+  useCourseDraftAutosave,
+  COURSE_DRAFT_STORAGE_KEY,
+} from '@/lib/hooks/use-course-draft-autosave';
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -85,7 +89,9 @@ function emptyLesson(): LessonDraft {
 
 // ── Progress indicator ──────────────────────────────────────────────────────
 
-function StepIndicator({ current, saved }: { current: number; saved: number }) {
+function StepIndicator({
+  current, saved, savedAt,
+}: { current: number; saved: number; savedAt?: number | null }) {
   return (
     <nav aria-label="Form steps" className="mb-8">
       <ol className="flex items-center gap-0">
@@ -122,8 +128,9 @@ function StepIndicator({ current, saved }: { current: number; saved: number }) {
         })}
       </ol>
       {saved >= 1 && (
-        <p className="text-[10px] text-ink-400 text-center mt-2">
+        <p className="text-[10px] text-ink-400 text-center mt-2" role="status">
           Draft auto-saved through step {saved}
+          {savedAt ? ` · ${new Date(savedAt).toLocaleTimeString()}` : ''}
         </p>
       )}
     </nav>

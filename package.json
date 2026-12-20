@@ -9,6 +9,7 @@
     "start": "next start --port 3001",
     "lint": "next lint",
     "test": "vitest run",
+    "test:a11y": "vitest run src/test/a11y",
     "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit --project=mobile-chrome --project=mobile-safari",
     "test:e2e:ui": "playwright test --ui",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
@@ -38,6 +39,8 @@
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@testing-library/jest-dom": "^7.0.0",
+    "axe-core": "^4.10.2",
+    "vitest-axe": "^0.1.0",
     "@types/canvas-confetti": "^1.9.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",

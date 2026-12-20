@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Breadcrumb } from '@/components/ui';
 import { CompareBar } from '@/components/courses/CompareBar';
 import { useInfiniteScroll } from '@/lib/hooks/useInfiniteScroll';
+import { durationToBucket } from '@/lib/hooks/use-search-store';
 import { cn } from '@/lib/utils';
 import type { Course, Category } from '@/types';
 
@@ -136,8 +137,11 @@ function CourseBrowsePageContent() {
         sorted = sorted.filter((c) => (c.rating ?? 0) >= minRating);
       }
     }
+    if (urlDuration) {
+      sorted = sorted.filter((c) => durationToBucket(c.totalDuration ?? 0) === urlDuration);
+    }
     return sorted;
-  }, [urlSort, urlPrice, urlRating]);
+  }, [urlSort, urlPrice, urlRating, urlDuration]);
 
   // Initial / filter change fetch
   useEffect(() => {
