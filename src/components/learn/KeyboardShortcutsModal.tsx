@@ -10,13 +10,15 @@ interface KeyboardShortcutsModalProps {
   triggerRef: React.RefObject<HTMLElement>;
 }
 
-const SHORTCUTS = [
+export const SHORTCUTS = [
   { key: 'Space / K', action: 'Play / Pause video' },
-  { key: 'F', action: 'Toggle Fullscreen' },
+  { key: '← / →', action: 'Seek backward / forward 10s' },
+  { key: '↑ / ↓', action: 'Volume up / down 10%' },
+  { key: '< / >', action: 'Decrease / increase playback speed' },
   { key: 'M', action: 'Mute / Unmute audio' },
-  { key: '←  →', action: 'Seek backward / forward 10s' },
-  { key: '↑  ↓', action: 'Volume up / down 10%' },
+  { key: 'F', action: 'Toggle Fullscreen' },
   { key: '0 – 9', action: 'Jump to 0% – 90% of video' },
+  { key: '?', action: 'Show / hide keyboard shortcuts' },
 ];
 
 export function KeyboardShortcutsModal({

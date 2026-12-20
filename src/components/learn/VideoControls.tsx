@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import {
-  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings, Keyboard,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
-import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { PLAYBACK_SPEEDS, formatPlaybackSpeed } from '@/lib/video-playback';
 import type { VideoQualityLevel, VideoQualities } from '@/types';
 
 // ── Quality option definitions ─────────────────────────────────────────────
@@ -43,9 +44,10 @@ interface VideoControlsProps {
   onSpeed: (rate: number) => void;
   onSubtitles: () => void;
   onFullscreen: () => void;
+  /** Ref for the button that opens the keyboard shortcuts dialog */
+  shortcutsButtonRef?: RefObject<HTMLButtonElement>;
+  onOpenShortcuts?: () => void;
 }
-
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 // ── Component ──────────────────────────────────────────────────────────────
 export function VideoControls({
@@ -54,9 +56,8 @@ export function VideoControls({
   autoplay, onAutoplayChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
+  shortcutsButtonRef, onOpenShortcuts,
 }: VideoControlsProps) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const keyboardBtnRef = useRef<HTMLButtonElement>(null);
   const [qualityOpen, setQualityOpen] = useState(false);
   const qualityRef = useRef<HTMLDivElement>(null);
   const availableQualities = QUALITY_LEVELS.filter(
@@ -90,6 +91,7 @@ export function VideoControls({
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         {/* Play / Pause */}
         <button
+          type="button"
           onClick={onPlayPause}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={playing ? 'Pause' : 'Play'}
@@ -102,6 +104,7 @@ export function VideoControls({
 
         {/* Volume */}
         <button
+          type="button"
           onClick={onMute}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={muted ? 'Unmute' : 'Mute'}
@@ -136,9 +139,9 @@ export function VideoControls({
           className="block bg-transparent text-white text-xs cursor-pointer outline-none border border-white/20 rounded px-1 py-0.5 hover:border-white/50 transition-colors"
           aria-label="Playback speed"
         >
-          {SPEEDS.map((s) => (
+          {PLAYBACK_SPEEDS.map((s) => (
             <option key={s} value={s} className="bg-ink-900 text-white">
-              {s === 1 ? '1×' : `${s}×`}
+              {formatPlaybackSpeed(s)}
             </option>
           ))}
         </select>
@@ -147,6 +150,7 @@ export function VideoControls({
         {showQualityButton && (
           <div ref={qualityRef} className="relative">
             <button
+              type="button"
               onClick={() => setQualityOpen((o) => !o)}
               className={cn(
                 'flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
@@ -174,13 +178,18 @@ export function VideoControls({
                 {availableQualities.map((q) => {
                   const isSelected = q === quality;
                   return (
-                    <li key={q} role="option" aria-selected={isSelected}>
+                    <li
+                      key={q}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        onQualityChange(q);
+                        setQualityOpen(false);
+                      }}
+                    >
                       <button
+                        type="button"
                         aria-label={`Set video quality to ${qualityLabel(q)}`}
-                        onClick={() => {
-                          onQualityChange(q);
-                          setQualityOpen(false);
-                        }}
                         className={cn(
                           'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors',
                           isSelected
@@ -223,6 +232,7 @@ export function VideoControls({
 
         {/* Autoplay toggle */}
         <button
+          type="button"
           onClick={() => onAutoplayChange(!autoplay)}
           className={cn(
             'flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border transition-colors',
@@ -252,8 +262,22 @@ export function VideoControls({
           Autoplay
         </button>
 
+        {/* Keyboard shortcuts help */}
+        <button
+          ref={shortcutsButtonRef}
+          type="button"
+          onClick={onOpenShortcuts}
+          className="text-white hover:text-saffron-300 transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300"
+          aria-label="Keyboard shortcuts"
+          aria-haspopup="dialog"
+          title="Keyboard shortcuts (?)"
+        >
+          <Keyboard className="w-4 h-4" aria-hidden="true" />
+        </button>
+
         {/* Fullscreen */}
         <button
+          type="button"
           onClick={onFullscreen}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -265,11 +289,6 @@ export function VideoControls({
         </button>
       </div>
 
-      <KeyboardShortcutsModal
-        isOpen={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-        triggerRef={keyboardBtnRef}
-      />
     </div>
   );
 }
