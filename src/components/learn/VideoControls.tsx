@@ -37,6 +37,14 @@ interface VideoControlsProps {
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
   onAutoplayChange: (enabled: boolean) => void;
+  /** Whether loop mode is currently enabled */
+  loop: boolean;
+  /** Called when the user toggles the loop switch */
+  onLoopChange: (enabled: boolean) => void;
+  /** Whether the current video is bookmarked as watch later */
+  watchLater: boolean;
+  /** Called when the user toggles the watch later bookmark */
+  onWatchLaterToggle: () => void;
   /** Currently active quality level */
   quality: VideoQualityLevel;
   /** Map of available quality URLs — keys that are present become selectable */
@@ -63,6 +71,7 @@ export function VideoControls({
   playing, currentTime, duration, volume, muted, speed,
   subtitlesOn, isFullscreen, hasCaptions,
   autoplay, onAutoplayChange,
+  loop, onLoopChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
   visible = true, onShowShortcuts,

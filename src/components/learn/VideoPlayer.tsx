@@ -30,6 +30,10 @@ interface VideoPlayerProps {
   autoplay?: boolean;
   /** Called when the user toggles the autoplay switch in the controls */
   onAutoplayChange?: (enabled: boolean) => void;
+  /** Whether loop mode is initially enabled (repeats the current section) */
+  loop?: boolean;
+  /** Called when the user toggles the loop switch in the controls */
+  onLoopChange?: (enabled: boolean) => void;
   /** Class name applied to the outermost wrapper */
   className?: string;
 }
@@ -86,6 +90,8 @@ const VideoPlayerInner = forwardRef<
   onEnded,
   autoplay = false,
   onAutoplayChange,
+  loop: loopProp = false,
+  onLoopChange,
   className = '',
 }, ref) {
   // ── Refs ──────────────────────────────────────────────────────
@@ -108,6 +114,7 @@ const VideoPlayerInner = forwardRef<
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem(CAPTIONS_STORAGE_KEY) === 'true';
   });
+  const [loop,         setLoop]         = useState(loopProp);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPip,        setIsPip]        = useState(false);
   const [pipSupported, setPipSupported] = useState(false);
@@ -183,10 +190,39 @@ const VideoPlayerInner = forwardRef<
   // ── Fullscreen change listener ────────────────────────────────
   useEffect(() => {
     const handleFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      const fsElement =
+        document.fullscreenElement ??
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement ??
+        null;
+      const active = !!fsElement;
+      setIsFullscreen(active);
+
+      // Mobile browsers (notably iOS Safari) can leave the player stuck in a
+      // fullscreen-sized layout after exiting, showing black bars. Re-apply
+      // the inline sizing once the fullscreen transition has settled.
+      if (!active) {
+        const wrapper = wrapperRef.current;
+        const vid = videoRef.current;
+        if (wrapper) {
+          wrapper.style.removeProperty('width');
+          wrapper.style.removeProperty('height');
+        }
+        if (vid) {
+          vid.style.removeProperty('width');
+          vid.style.removeProperty('height');
+          vid.style.removeProperty('object-fit');
+        }
+        // Force a reflow so the browser recalculates the layout immediately.
+        void wrapper?.offsetHeight;
+      }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
   }, []);
 
   // ── Picture-in-picture support + state listeners ──────────────
@@ -274,7 +310,7 @@ const VideoPlayerInner = forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Auto-hide controls after 3 s of inactivity ───────────────
+  // ── Auto-hide controls after 5 s of inactivity ───────────────
   const resetControlsTimer = useCallback(() => {
     setShowControls(true);
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
@@ -282,7 +318,7 @@ const VideoPlayerInner = forwardRef<
       if (videoRef.current && !videoRef.current.paused) {
         setShowControls(false);
       }
-    }, 3000);
+    }, CONTROLS_HIDE_DELAY_MS);
   }, []);
 
   useEffect(() => () => {
@@ -325,10 +361,26 @@ const VideoPlayerInner = forwardRef<
   const toggleFullscreen = useCallback(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const fsElement = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (fsElement) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen();
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
     } else {
-      void wrapper.requestFullscreen();
+      const el = wrapper as HTMLDivElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (el.requestFullscreen) {
+        void el.requestFullscreen();
+      } else {
+        void el.webkitRequestFullscreen?.();
+      }
     }
   }, []);
 
@@ -400,9 +452,22 @@ const VideoPlayerInner = forwardRef<
   }, [onComplete]);
 
   const handleEnded = useCallback(() => {
+    const vid = videoRef.current;
+    if (loop && vid) {
+      // Repeat the current section from the start instead of ending.
+      vid.currentTime = 0;
+      setCurrentTime(0);
+      void vid.play();
+      return;
+    }
     setPlaying(false);
     onEnded?.();
-  }, [onEnded]);
+  }, [loop, onEnded]);
+
+  const handleLoopChange = useCallback((enabled: boolean) => {
+    setLoop(enabled);
+    onLoopChange?.(enabled);
+  }, [onLoopChange]);
 
   const handlePlay = useCallback(() => {
     setPlaying(true);
@@ -420,14 +485,23 @@ const VideoPlayerInner = forwardRef<
   return (
     <div
       ref={wrapperRef}
-      className={`relative group bg-black rounded-lg overflow-hidden ${className}`}
+      className={`relative group bg-black rounded-lg overflow-hidden ${
+        isFullscreen ? 'w-screen h-screen' : ''
+      } ${className}`}
       onMouseMove={resetControlsTimer}
-      onMouseLeave={() => setShowControls(false)}
+      onMouseLeave={() => {
+        if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+        controlsTimerRef.current = setTimeout(() => {
+          if (videoRef.current && !videoRef.current.paused) {
+            setShowControls(false);
+          }
+        }, CONTROLS_HIDE_DELAY_MS);
+      }}
     >
       <video
         ref={videoRef}
         src={activeSrc}
-        className="w-full h-full"
+        className="w-full h-full object-contain"
         playsInline
         autoPlay={autoplay}
         onLoadedMetadata={handleLoadedMetadata}
