@@ -80,6 +80,8 @@ If something does not work, see [docs/troubleshooting.md](docs/troubleshooting.m
 
 For how routes, layouts, metadata, and server/client components are organised under `src/app/`, see [docs/app-router.md](docs/app-router.md).
 
+For lesson video player keyboard shortcuts and playback speed controls, see [docs/video-player.md](docs/video-player.md).
+
 ---
 
 ## Testing

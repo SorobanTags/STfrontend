@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import dynamic from 'next/dynamic';
 import type { TooltipProps } from 'recharts';
-import { Download } from 'lucide-react';
+import { BarChart3, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatUsdc } from '@/lib/utils';
 import { downloadCsv, toCsv } from '@/lib/utils/csv';
@@ -195,11 +195,20 @@ export function RevenueChart({
       // bg-semantic-bg-subtle adapts to dark mode; border-semantic-border uses CSS var
       <div
         style={{ height }}
-        className="flex items-center justify-center rounded-lg bg-semantic-bg-subtle border-2 border-dashed border-semantic-border"
+        className="flex flex-col items-center justify-center gap-3 rounded-lg bg-semantic-bg-subtle border-2 border-dashed border-semantic-border px-6 text-center"
       >
-        <p className="text-sm text-semantic-text-muted">
-          No revenue data available for the selected period
-        </p>
+        <div className="rounded-full bg-semantic-bg-surface p-3 text-semantic-text-muted">
+          <BarChart3 className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-semantic-text-body">
+            No revenue data yet
+          </p>
+          <p className="mt-1 text-sm text-semantic-text-muted">
+            Revenue will appear here once a student enrolls in one of your
+            courses for the selected period.
+          </p>
+        </div>
       </div>
     );
   }

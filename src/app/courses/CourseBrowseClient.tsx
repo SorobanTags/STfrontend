@@ -11,15 +11,9 @@ import { FilterSidebar } from '@/components/courses/FilterSidebar';
 import { Pagination } from '@/components/ui/Pagination';
 import { Breadcrumb } from '@/components/ui';
 import { CompareBar } from '@/components/courses/CompareBar';
-import {
-  COURSE_SORT_OPTIONS,
-  applyCourseDiscovery,
-  dedupeCourses,
-  getDurationFilterLabel,
-  getPriceFilterLabel,
-  needsFullCatalogue,
-  parseCourseDiscoveryParams,
-} from '@/lib/course-discovery';
+import { useInfiniteScroll } from '@/lib/hooks/useInfiniteScroll';
+import { durationToBucket } from '@/lib/hooks/use-search-store';
+import { cn } from '@/lib/utils';
 import type { Course, Category } from '@/types';
 
 const PAGE_SIZE = COURSES_PAGE_SIZE;
@@ -123,8 +117,39 @@ function CourseBrowsePageContent() {
     coursesApi.getCategories().then(setCategories).catch(() => {});
   }, []);
 
-  // Load the requested page. Advanced filters and non-default sorting need the
-  // whole result set, so fetch all matching server pages and filter/sort locally.
+  // Helper: apply client-side sort & price filter
+  const applyClientFilters = useCallback((data: Course[]): Course[] => {
+    let sorted = [...data];
+    if (urlSort === 'popular') {
+      sorted.sort((a, b) => (b.totalEnrollments ?? 0) - (a.totalEnrollments ?? 0));
+    } else if (urlSort === 'newest') {
+      sorted.sort((a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    }
+    if (urlPrice) {
+      sorted = sorted.filter((c) => {
+        const p = Number(c.price);
+        if (urlPrice === 'free') return p === 0;
+        if (urlPrice === 'under20') return p > 0 && p < 20;
+        if (urlPrice === '20to50') return p >= 20 && p <= 50;
+        if (urlPrice === 'over50') return p > 50;
+        return true;
+      });
+    }
+    if (urlRating) {
+      const minRating = Number(urlRating);
+      if (!isNaN(minRating)) {
+        sorted = sorted.filter((c) => (c.rating ?? 0) >= minRating);
+      }
+    }
+    if (urlDuration) {
+      sorted = sorted.filter((c) => durationToBucket(c.totalDuration ?? 0) === urlDuration);
+    }
+    return sorted;
+  }, [urlSort, urlPrice, urlRating, urlDuration]);
+
+  // Initial / filter change fetch
   useEffect(() => {
     let cancelled = false;
     setLoading(true);

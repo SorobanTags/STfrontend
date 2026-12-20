@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
+  PictureInPicture2, RectangleHorizontal,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
-import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { PLAYBACK_SPEEDS, formatPlaybackSpeed } from '@/lib/video-playback';
 import type { VideoQualityLevel, VideoQualities } from '@/types';
 
 // ── Quality option definitions ─────────────────────────────────────────────
@@ -26,10 +28,24 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
+  /** Available caption tracks (label + language) */
+  captionTracks?: CaptionTrackOption[];
+  /** Currently selected caption track language */
+  activeCaptionLang?: string;
+  /** Called when the user picks a caption track */
+  onCaptionTrackChange?: (lang: string) => void;
   /** Whether autoplay is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
   onAutoplayChange: (enabled: boolean) => void;
+  /** Whether loop mode is currently enabled */
+  loop: boolean;
+  /** Called when the user toggles the loop switch */
+  onLoopChange: (enabled: boolean) => void;
+  /** Whether the current video is bookmarked as watch later */
+  watchLater: boolean;
+  /** Called when the user toggles the watch later bookmark */
+  onWatchLaterToggle: () => void;
   /** Currently active quality level */
   quality: VideoQualityLevel;
   /** Map of available quality URLs — keys that are present become selectable */
@@ -43,20 +59,22 @@ interface VideoControlsProps {
   onSpeed: (rate: number) => void;
   onSubtitles: () => void;
   onFullscreen: () => void;
+  /** Whether the controls are currently visible (hidden while auto-hidden) */
+  visible?: boolean;
+  /** Called when the user opens the keyboard shortcuts help dialog */
+  onShowShortcuts?: () => void;
 }
-
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 // ── Component ──────────────────────────────────────────────────────────────
 export function VideoControls({
   playing, currentTime, duration, volume, muted, speed,
   subtitlesOn, isFullscreen, hasCaptions,
   autoplay, onAutoplayChange,
+  loop, onLoopChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
+  visible = true, onShowShortcuts,
 }: VideoControlsProps) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const keyboardBtnRef = useRef<HTMLButtonElement>(null);
   const [qualityOpen, setQualityOpen] = useState(false);
   const qualityRef = useRef<HTMLDivElement>(null);
   const availableQualities = QUALITY_LEVELS.filter(
@@ -73,7 +91,13 @@ export function VideoControls({
   }, []);
 
   return (
-    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5">
+    <div
+      className={cn(
+        'absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pt-6 pb-2 flex flex-col gap-1.5',
+        !visible && 'opacity-0 pointer-events-none',
+      )}
+      aria-hidden={!visible}
+    >
       {/* Seek bar */}
       <input
         type="range"
@@ -84,12 +108,15 @@ export function VideoControls({
         onChange={(e) => onSeek(parseFloat(e.target.value))}
         className="w-full h-1 accent-saffron-500 cursor-pointer"
         aria-label="Seek"
+        aria-valuetext={`${formatDuration(Math.floor(currentTime))} of ${formatDuration(Math.floor(duration))}`}
+        tabIndex={visible ? 0 : -1}
       />
 
       {/* Controls row */}
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         {/* Play / Pause */}
         <button
+          type="button"
           onClick={onPlayPause}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={playing ? 'Pause' : 'Play'}
@@ -102,6 +129,7 @@ export function VideoControls({
 
         {/* Volume */}
         <button
+          type="button"
           onClick={onMute}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={muted ? 'Unmute' : 'Mute'}
@@ -136,9 +164,9 @@ export function VideoControls({
           className="block bg-transparent text-white text-xs cursor-pointer outline-none border border-white/20 rounded px-1 py-0.5 hover:border-white/50 transition-colors"
           aria-label="Playback speed"
         >
-          {SPEEDS.map((s) => (
+          {PLAYBACK_SPEEDS.map((s) => (
             <option key={s} value={s} className="bg-ink-900 text-white">
-              {s === 1 ? '1×' : `${s}×`}
+              {formatPlaybackSpeed(s)}
             </option>
           ))}
         </select>
@@ -147,6 +175,7 @@ export function VideoControls({
         {showQualityButton && (
           <div ref={qualityRef} className="relative">
             <button
+              type="button"
               onClick={() => setQualityOpen((o) => !o)}
               className={cn(
                 'flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
@@ -174,13 +203,18 @@ export function VideoControls({
                 {availableQualities.map((q) => {
                   const isSelected = q === quality;
                   return (
-                    <li key={q} role="option" aria-selected={isSelected}>
+                    <li
+                      key={q}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        onQualityChange(q);
+                        setQualityOpen(false);
+                      }}
+                    >
                       <button
+                        type="button"
                         aria-label={`Set video quality to ${qualityLabel(q)}`}
-                        onClick={() => {
-                          onQualityChange(q);
-                          setQualityOpen(false);
-                        }}
                         className={cn(
                           'w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors',
                           isSelected
@@ -223,6 +257,7 @@ export function VideoControls({
 
         {/* Autoplay toggle */}
         <button
+          type="button"
           onClick={() => onAutoplayChange(!autoplay)}
           className={cn(
             'flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border transition-colors',
@@ -252,8 +287,47 @@ export function VideoControls({
           Autoplay
         </button>
 
+        {/* Picture-in-picture — only offered when the browser supports it */}
+        {pipSupported && onPipToggle && (
+          <button
+            type="button"
+            onClick={onPipToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isPip
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isPip ? 'Exit picture-in-picture' : 'Enter picture-in-picture'}
+            aria-pressed={isPip}
+            title={isPip ? 'Exit picture-in-picture' : 'Picture-in-picture'}
+          >
+            <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Theater mode */}
+        {onTheaterToggle && (
+          <button
+            type="button"
+            onClick={onTheaterToggle}
+            className={cn(
+              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
+              isTheater
+                ? 'bg-saffron-500/25 text-saffron-200'
+                : 'text-white hover:text-saffron-300',
+            )}
+            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
+            aria-pressed={isTheater}
+            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+          >
+            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
         {/* Fullscreen */}
         <button
+          type="button"
           onClick={onFullscreen}
           className="text-white hover:text-saffron-300 transition-colors p-1"
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -265,11 +339,6 @@ export function VideoControls({
         </button>
       </div>
 
-      <KeyboardShortcutsModal
-        isOpen={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-        triggerRef={keyboardBtnRef}
-      />
     </div>
   );
 }
