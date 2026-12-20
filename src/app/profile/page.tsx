@@ -16,7 +16,6 @@ import type { User as UserType } from '@/types';
 
 export default function ProfilePage() {
   const router     = useRouter();
-  const updateUser = useAuthStore((s) => s.updateUser);
   const authUser   = useAuthStore((s) => s.user);
 
   const [loading, setLoading] = useState(true);
@@ -60,7 +59,7 @@ export default function ProfilePage() {
         skills,
       });
       setMe(updated);
-      updateUser({ name: updated.name, email: updated.email });
+      useAuthStore.setState({ user: updated });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e: any) {

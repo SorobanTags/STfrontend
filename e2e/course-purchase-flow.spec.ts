@@ -9,7 +9,7 @@ test.describe('course purchase flow', () => {
     await expect(page.getByRole('heading', { name: 'React Fundamentals for Beginners' })).toBeVisible();
 
     await page.evaluate(() => {
-      localStorage.setItem('cart-storage', JSON.stringify({
+      localStorage.setItem('sorobanlard_cart', JSON.stringify({
         state: {
           items: [{
             courseId: 'course-react-fundamentals',
@@ -35,7 +35,7 @@ test.describe('course purchase flow', () => {
 
   test('checkout promo failure does not advance the order', async ({ page }) => {
     await page.evaluate(() => {
-      localStorage.setItem('cart-storage', JSON.stringify({
+      localStorage.setItem('sorobanlard_cart', JSON.stringify({
         state: {
           items: [{
             courseId: 'course-react-fundamentals',

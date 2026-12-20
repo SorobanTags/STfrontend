@@ -14,6 +14,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+vi.mock('next/image', () => ({
+  default: function MockImage({ src, alt, className }: any) {
+    return <img src={src} alt={alt} className={className} />;
+  },
+}));
+
 vi.mock('@/lib/api/services', () => ({
   promoCodesApi: {
     validate: vi.fn(),

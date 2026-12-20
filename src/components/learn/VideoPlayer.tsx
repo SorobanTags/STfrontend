@@ -6,6 +6,7 @@ import React, {
 } from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
+import { VideoControls } from './VideoControls';
 import type { VideoQualityLevel, VideoQualities } from '@/types';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -344,6 +345,7 @@ const VideoPlayerInner = forwardRef<
       onMouseMove={resetControlsTimer}
       onMouseLeave={() => setShowControls(false)}
     >
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- captions handled via <track> */}
       <video
         ref={videoRef}
         src={activeSrc}
@@ -377,29 +379,37 @@ const VideoPlayerInner = forwardRef<
         </div>
       )}
 
-      <VideoControls
-        playing={playing}
-        currentTime={currentTime}
-        duration={duration}
-        volume={volume}
-        muted={muted}
-        speed={speed}
-        quality={quality}
-        videoQualities={videoQualities}
-        subtitlesOn={subtitlesOn}
-        isFullscreen={isFullscreen}
-        autoplay={autoplay}
-        visible={showControls}
-        onPlayPause={togglePlayPause}
-        onSeek={handleSeek}
-        onVolumeChange={handleVolume}
-        onMuteToggle={handleMute}
-        onSpeedChange={handleSpeedChange}
-        onQualityChange={handleQualityChange}
-        onSubtitlesToggle={() => setSubtitlesOn((v) => !v)}
-        onFullscreenToggle={toggleFullscreen}
-        onAutoplayChange={onAutoplayChange}
-      />
+      <div
+        className={
+          showControls
+            ? 'opacity-100 transition-opacity'
+            : 'pointer-events-none opacity-0 transition-opacity'
+        }
+      >
+        <VideoControls
+          playing={playing}
+          currentTime={currentTime}
+          duration={duration}
+          volume={volume}
+          muted={muted}
+          speed={speed}
+          quality={quality}
+          videoQualities={videoQualities}
+          subtitlesOn={subtitlesOn}
+          isFullscreen={isFullscreen}
+          hasCaptions={Boolean(captionsUrl)}
+          autoplay={autoplay}
+          onPlayPause={togglePlayPause}
+          onSeek={handleSeek}
+          onVolume={handleVolume}
+          onMute={handleMute}
+          onSpeed={handleSpeedChange}
+          onQualityChange={handleQualityChange}
+          onSubtitles={() => setSubtitlesOn((v) => !v)}
+          onFullscreen={toggleFullscreen}
+          onAutoplayChange={onAutoplayChange ?? (() => {})}
+        />
+      </div>
     </div>
   );
 });

@@ -122,7 +122,11 @@ function ToastCard({
   );
 }
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
+export type ToastProviderProps = {
+  children: React.ReactNode;
+};
+
+export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: string) => {

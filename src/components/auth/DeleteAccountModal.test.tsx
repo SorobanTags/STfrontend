@@ -1,12 +1,24 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DeleteAccountModal from './DeleteAccountModal';
 
+const { deleteAccountApi } = vi.hoisted(() => ({
+  deleteAccountApi: vi.fn(),
+}));
+
+vi.mock('@/lib/api/services', () => ({
+  usersApi: { deleteAccount: deleteAccountApi },
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+
+function advanceToPasswordStep() {
+  fireEvent.click(screen.getByLabelText(/i understand/i));
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+}
 
 describe('DeleteAccountModal', () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
+    deleteAccountApi.mockReset();
   });
 
   it('renders nothing when closed', () => {
@@ -14,42 +26,54 @@ describe('DeleteAccountModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows an inline error when the confirmation is empty', async () => {
+  it('requires acknowledging the consequences before continuing', async () => {
     render(<DeleteAccountModal open onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
-    expect(await screen.findByText(/confirmation/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(await screen.findByText(/please confirm that you understand/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/current password/i)).not.toBeInTheDocument();
   });
 
-  it('shows an inline error when the confirmation phrase is wrong', async () => {
+  it('requires the current password before deleting', async () => {
     render(<DeleteAccountModal open onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/confirmation/i), {
-      target: { value: 'not the phrase' },
-    });
+
+    advanceToPasswordStep();
+    expect(await screen.findByRole('heading', { name: /confirm your identity/i })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
-    expect(await screen.findByText(/confirmation/i)).toBeInTheDocument();
+
+    expect(await screen.findByText(/current password is required/i)).toBeInTheDocument();
+    expect(deleteAccountApi).not.toHaveBeenCalled();
   });
 
-  it('accepts a confirmation phrase that differs only in case', async () => {
-    const onClose = vi.fn();
-    render(<DeleteAccountModal open onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText(/confirmation/i), {
-      target: { value: 'delete my account' },
+  it('deletes the account with the entered password and confirms success', async () => {
+    deleteAccountApi.mockResolvedValueOnce(undefined);
+    render(<DeleteAccountModal open onClose={vi.fn()} />);
+
+    advanceToPasswordStep();
+    fireEvent.change(await screen.findByLabelText(/current password/i), {
+      target: { value: 'correct horse battery staple' },
     });
     fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
-    await waitFor(() => {
-      expect(screen.queryByText(/confirmation/i)).not.toBeInTheDocument();
-    });
+
+    expect(await screen.findByRole('heading', { name: /your account has been deleted/i })).toBeInTheDocument();
+    expect(deleteAccountApi).toHaveBeenCalledWith('correct horse battery staple');
   });
 
-  it('accepts a confirmation phrase with leading and trailing whitespace', async () => {
-    const onClose = vi.fn();
-    render(<DeleteAccountModal open onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText(/confirmation/i), {
-      target: { value: '  DELETE MY ACCOUNT  ' },
+  it('surfaces the API error and stays on the password step when deletion fails', async () => {
+    deleteAccountApi.mockRejectedValueOnce({
+      response: { data: { message: 'Incorrect password' } },
+    });
+    render(<DeleteAccountModal open onClose={vi.fn()} />);
+
+    advanceToPasswordStep();
+    fireEvent.change(await screen.findByLabelText(/current password/i), {
+      target: { value: 'wrong-password' },
     });
     fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
-    await waitFor(() => {
-      expect(screen.queryByText(/confirmation/i)).not.toBeInTheDocument();
-    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect password');
+    expect(screen.getByRole('heading', { name: /confirm your identity/i })).toBeInTheDocument();
   });
 });

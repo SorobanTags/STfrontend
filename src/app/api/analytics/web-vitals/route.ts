@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-export const CORE_WEB_VITALS = ['CLS', 'FID', 'INP', 'LCP'] as const;
+const CORE_WEB_VITALS = ['CLS', 'FID', 'INP', 'LCP'] as const;
 
-export const webVitalSchema = z.object({
+const webVitalSchema = z.object({
   name: z.enum(CORE_WEB_VITALS),
   value: z.number().finite(),
   rating: z.enum(['good', 'needs-improvement', 'poor']),

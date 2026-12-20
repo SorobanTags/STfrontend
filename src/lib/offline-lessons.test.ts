@@ -49,14 +49,14 @@ describe('offline lessons storage', () => {
   });
 
   it('returns false when storage cannot be written', () => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = () => {
+    const original = localStorage.setItem;
+    localStorage.setItem = () => {
       throw new Error('QuotaExceededError');
     };
     try {
       expect(saveOfflineCourse('course-1', course, enrollment)).toBe(false);
     } finally {
-      Storage.prototype.setItem = original;
+      localStorage.setItem = original;
     }
   });
 });

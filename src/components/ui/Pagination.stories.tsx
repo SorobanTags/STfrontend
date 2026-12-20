@@ -63,7 +63,7 @@ export const FromTotalItems: Story = {
 };
 
 export const Interactive: Story = {
-  render: (args) => {
+  render: function InteractivePagination(args) {
     const [page, setPage] = useState(1);
     return (
       <Pagination

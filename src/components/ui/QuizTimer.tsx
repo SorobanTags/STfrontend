@@ -3,7 +3,7 @@
 import { Clock } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 
-interface QuizTimerProps {
+export interface QuizTimerProps {
   /** Seconds remaining on the assessment clock. */
   secondsLeft: number;
   /** Text used for the accessible label. */

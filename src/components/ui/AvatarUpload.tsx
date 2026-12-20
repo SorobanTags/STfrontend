@@ -173,7 +173,7 @@ function exportCrop(
 
 /* ─── types ─────────────────────────────────────────────────────────────── */
 
-interface Props {
+export interface AvatarUploadProps {
   currentAvatarUrl?: string | null;
   userName?: string | null;
   onSaved?: (url: string) => void;
@@ -181,7 +181,7 @@ interface Props {
 
 /* ─── component ─────────────────────────────────────────────────────────── */
 
-export function AvatarUpload({ currentAvatarUrl, userName, onSaved }: Props) {
+export function AvatarUpload({ currentAvatarUrl, userName, onSaved }: AvatarUploadProps) {
   const updateUser = useAuthStore((s) => s.updateUser);
   const inputRef   = useRef<HTMLInputElement>(null);
   const canvasRef  = useRef<HTMLCanvasElement>(null);

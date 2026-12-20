@@ -1,15 +1,17 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const readRepoFile = (relativePath: string) =>
-  readFileSync(new URL(`../../${relativePath}`, import.meta.url), 'utf8');
+  readFileSync(path.resolve(__dirname, '../../', relativePath), 'utf8');
 
 /** Every `process.env.NAME` read in `src/`, excluding test files. */
 const sourceEnvVars = () => {
   const names = new Set<string>();
-  for (const file of readdirSync(new URL('../', import.meta.url), { recursive: true }) as string[]) {
+  const srcDir = path.resolve(__dirname, '..');
+  for (const file of readdirSync(srcDir, { recursive: true }) as string[]) {
     if (!/\.(ts|tsx|js|jsx)$/.test(file) || /\.test\.[jt]sx?$/.test(file)) continue;
-    const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    const source = readFileSync(path.join(srcDir, file), 'utf8');
     for (const match of source.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)) names.add(match[1]);
   }
   return [...names];

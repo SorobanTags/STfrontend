@@ -133,6 +133,8 @@ describe('design token contrast ratios', () => {
     expect(contrastRatio(darkTextLink, darkBgSurface)).toBeGreaterThanOrEqual(4.5);
     // Range label / empty-state text: text-muted on bg-surface (dark)
     expect(contrastRatio(darkTextMuted, darkBgSurface)).toBeGreaterThanOrEqual(4.5);
+  });
+
   // -----------------------------------------------------------------------
   // Dark mode contrast ratios
   // Ensures the [data-theme='dark'] token overrides meet WCAG AA thresholds.

@@ -8,7 +8,7 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
-interface BreadcrumbProps {
+export interface BreadcrumbProps {
   items: BreadcrumbItem[];
   className?: string;
   ariaLabel?: string;

@@ -13,7 +13,7 @@ export interface UploadedFileResult {
   duration?: number; // For video files, duration in seconds
 }
 
-interface FileUploadProps {
+export interface FileUploadProps {
   /** Upload endpoint the file is POSTed to (multipart/form-data, field name "file") */
   uploadUrl: string;
   /** Extra form fields sent alongside the file, e.g. `{ type: 'thumbnail' }` */

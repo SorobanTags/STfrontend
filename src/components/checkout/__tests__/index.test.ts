@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import * as checkout from '../index';
 
-const checkoutDir = fileURLToPath(new URL('..', import.meta.url));
+const checkoutDir = path.resolve(__dirname, '..');
 
 /** Component modules in the folder, ignoring tests and stories. */
 const componentModules = readdirSync(checkoutDir)
@@ -15,7 +15,7 @@ const componentModules = readdirSync(checkoutDir)
 /** Modules the barrel re-exports from, parsed from its source. */
 const barrelModules = [
   ...new Set(
-    [...readFileSync(new URL('../index.ts', import.meta.url), 'utf8').matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(
+    [...readFileSync(path.resolve(checkoutDir, 'index.ts'), 'utf8').matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(
       (match) => match[1],
     ),
   ),

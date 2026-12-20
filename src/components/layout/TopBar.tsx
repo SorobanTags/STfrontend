@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Bell, ChevronDown, Menu, Search, ShoppingCart, UserCircle2, X,
 } from 'lucide-react';
@@ -39,6 +39,7 @@ function categoryHref(name: string) {
 
 export function TopBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isConnected, user, address } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -243,7 +244,6 @@ export function TopBar() {
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Search courses"
               placeholder="Search courses"
-              aria-label="Search courses"
               className="ml-2 w-full bg-transparent text-sm text-[#26215C] placeholder:text-[#6B66A6] focus:outline-none"
             />
           </form>
@@ -267,7 +267,8 @@ export function TopBar() {
               {CATEGORIES.flatMap((group) => group.items).map((item) => (
                 <Link
                   key={item}
-                  type="button"
+                  href={categoryHref(item)}
+                  onClick={closeMobileMenu}
                   className="min-h-11 rounded-full bg-[#EEEDFE] px-4 py-2 text-sm font-medium text-[#26215C] hover:bg-white"
                 >
                   {item}

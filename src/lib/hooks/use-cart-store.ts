@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Course } from '@/types';
 
 export interface CartItem {
@@ -26,6 +26,8 @@ interface CartState {
 export function isValidPrice(price: unknown): price is number {
   return typeof price === 'number' && Number.isFinite(price) && price >= 0;
 }
+
+const STORAGE_KEY = 'sorobanlard_cart';
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -92,7 +94,9 @@ export const useCartStore = create<CartState>()(
         ),
     }),
     {
-      name: 'cart-storage',
+      name: STORAGE_KEY,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ items: state.items }),
     }
   )
 );

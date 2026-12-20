@@ -9,7 +9,7 @@ export type FAQItem = {
   answer: ReactNode;
 };
 
-type FAQAccordionProps = {
+export type FAQAccordionProps = {
   items: FAQItem[];
   allowMultiple?: boolean;
   defaultOpenIndex?: number | null;
@@ -29,7 +29,7 @@ function getAnswerText(answer: ReactNode): string {
 export function FAQAccordion({
   items,
   allowMultiple = false,
-  defaultOpenIndex = 0,
+  defaultOpenIndex = null,
   className,
 }: FAQAccordionProps) {
   const [openIndexes, setOpenIndexes] = useState<number[]>(() => {
@@ -114,8 +114,12 @@ export function FAQAccordion({
                 id={panelId}
                 role="region"
                 aria-labelledby={buttonId}
+                aria-hidden={!isOpen}
                 className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
-                style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
+                style={{
+                  gridTemplateRows: isOpen ? '1fr' : '0fr',
+                  visibility: isOpen ? 'visible' : 'hidden',
+                }}
               >
                 <div className="overflow-hidden">
                   <div className="px-5 pb-5 text-sm leading-7 text-[#5A5578]">{item.answer}</div>

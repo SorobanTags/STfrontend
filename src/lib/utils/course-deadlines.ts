@@ -17,8 +17,17 @@ export const COURSE_DEADLINES_STORAGE_KEY = 'sorobanlard_course_deadlines';
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-const isDateKey = (value: unknown): value is string =>
-  typeof value === 'string' && DATE_KEY_PATTERN.test(value) && isValid(new Date(`${value}T00:00:00`));
+const isDateKey = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !DATE_KEY_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(`${value}T00:00:00`);
+  return (
+    isValid(date) &&
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
+};
 
 export function loadCourseDeadlines(): CourseDeadlineMap {
   if (typeof window === 'undefined') return {};

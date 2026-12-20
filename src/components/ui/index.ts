@@ -17,7 +17,6 @@ export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogProps } from './ConfirmDialog';
 
 export { RouteAnnouncer } from './RouteAnnouncer';
-export type { RouteAnnouncerProps } from './RouteAnnouncer';
 
 export { SkipLink } from './SkipLink';
 export type { SkipLinkProps } from './SkipLink';
@@ -41,13 +40,11 @@ export { ToastProvider } from './ToastProvider';
 export type { ToastProviderProps } from './ToastProvider';
 
 export { NetworkStatusBanner } from './NetworkStatusBanner';
-export type { NetworkStatusBannerProps } from './NetworkStatusBanner';
 
 export { FAQAccordion } from './FAQAccordion';
 export type { FAQAccordionProps } from './FAQAccordion';
 
 export { CookieConsentBanner } from './CookieConsentBanner';
-export type { CookieConsentBannerProps } from './CookieConsentBanner';
 
 export { MobileAppPrompt } from './MobileAppPrompt';
 export type { MobileAppPromptProps } from './MobileAppPrompt';

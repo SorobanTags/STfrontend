@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { NetworkStatusBanner } from '@/components/ui/NetworkStatusBanner';
+import { MobileAppPrompt } from '@/components/ui/MobileAppPrompt';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { createQueryClient } from '@/lib/query-client';

@@ -60,7 +60,7 @@ export function TwoFactorSetup() {
     try {
       twoFactorCodeSchema.parse({ code });
     } catch (err: any) {
-      setCodeError(err.errors?.[0]?.message || 'Invalid code format');
+      setCodeError(err.issues?.[0]?.message || err.errors?.[0]?.message || 'Invalid code format');
       return;
     }
 
@@ -105,7 +105,7 @@ export function TwoFactorSetup() {
     try {
       twoFactorCodeSchema.parse({ code: disableCode });
     } catch (err: any) {
-      setDisableError(err.errors?.[0]?.message || 'Invalid code format');
+      setDisableError(err.issues?.[0]?.message || err.errors?.[0]?.message || 'Invalid code format');
       return;
     }
 

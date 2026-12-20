@@ -20,7 +20,12 @@ export function middleware(request: NextRequest) {
   if (pathname === '/') return NextResponse.next();
 
   const token = request.cookies.get('sorobanlard_token')?.value;
-  if (!token && pathname.startsWith('/dashboard')) {
+  const isProtected =
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/notifications' ||
+    pathname.startsWith('/notifications/');
+  if (!token && isProtected) {
     const url = new URL('/login', request.url);
     url.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(url);

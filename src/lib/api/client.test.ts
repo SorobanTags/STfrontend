@@ -105,7 +105,8 @@ describe('apiClient response interceptor', () => {
   });
 
   it('clears the token and redirects to /login on 401', async () => {
-    const { apiClient } = await loadClient();
+    const { apiClient, authRedirect } = await loadClient();
+    const redirectSpy = vi.spyOn(authRedirect, 'to').mockImplementation(() => {});
     localStorage.setItem(TOKEN_KEY, 'secret-token');
     const adapter = vi.fn<AxiosAdapter>(async (config) => {
       throw Object.assign(new Error('Unauthorized'), {
@@ -121,6 +122,6 @@ describe('apiClient response interceptor', () => {
     await request;
 
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
-    expect(window.location.href).toBe('/login');
+    expect(redirectSpy).toHaveBeenCalledWith('/login');
   });
 });

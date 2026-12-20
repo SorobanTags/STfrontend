@@ -23,3 +23,29 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   writable: true,
 });
+
+const blobUrls = new WeakMap<object, string>();
+let blobUrlSeq = 0;
+
+Object.defineProperty(URL, 'createObjectURL', {
+  configurable: true,
+  writable: true,
+  value: (obj: Blob | MediaSource) => {
+    let url = blobUrls.get(obj as object);
+    if (!url) {
+      url = `blob:mock-${++blobUrlSeq}`;
+      blobUrls.set(obj as object, url);
+    }
+    return url;
+  },
+});
+
+Object.defineProperty(URL, 'revokeObjectURL', {
+  configurable: true,
+  writable: true,
+  value: () => {},
+});
+
+if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.scrollIntoView) {
+  HTMLElement.prototype.scrollIntoView = () => {};
+}

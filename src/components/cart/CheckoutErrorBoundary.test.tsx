@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CheckoutErrorBoundary } from './CheckoutErrorBoundary';
 
@@ -36,22 +35,33 @@ describe('CheckoutErrorBoundary', () => {
     consoleError.mockRestore();
   });
 
-  it('recovers and re-renders children when the retry action is used', async () => {
+  it('recovers and re-renders children when the retry action is used', () => {
+    vi.useFakeTimers();
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
+    let shouldThrow = true;
+
+    function FlakyChild() {
+      if (shouldThrow) throw new Error('checkout exploded');
+      return <div>checkout content</div>;
+    }
 
     render(
-      <CheckoutErrorBoundary>
-        <ThrowingChild shouldThrow />
+      <CheckoutErrorBoundary onReset={() => { shouldThrow = false; }}>
+        <FlakyChild />
       </CheckoutErrorBoundary>,
     );
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /try again|retry|reset/i }));
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry|reset/i }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('checkout content')).toBeInTheDocument();
 
+    vi.useRealTimers();
     consoleError.mockRestore();
   });
 });

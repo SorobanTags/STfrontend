@@ -50,7 +50,7 @@ export default function HelpPage() {
         </section>
 
         <section className="rounded-[32px] border border-[#D5D2F6] bg-[#FAF9FF] p-6 sm:p-8">
-          <FAQAccordion items={helpItems} />
+          <FAQAccordion items={helpItems} defaultOpenIndex={0} />
         </section>
       </main>
     </div>

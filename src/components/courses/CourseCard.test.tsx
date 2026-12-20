@@ -13,6 +13,20 @@ vi.mock('@/lib/hooks/use-wishlist-store', () => ({
   })),
 }));
 
+const { compareState, mockCompareAdd, mockCompareRemove } = vi.hoisted(() => {
+  const state = {
+    courses: [] as Course[],
+    isComparing: (_id: string) => false,
+    add: vi.fn(),
+    remove: vi.fn(),
+  };
+  return { compareState: state, mockCompareAdd: state.add, mockCompareRemove: state.remove };
+});
+
+vi.mock('@/lib/hooks/use-compare-store', () => ({
+  useCompareStore: (selector: (state: typeof compareState) => unknown) => selector(compareState),
+}));
+
 // Mock next/navigation's useRouter — the hover-prefetch hook calls router.prefetch()
 const mockPrefetch = vi.fn();
 
@@ -29,12 +43,14 @@ vi.mock('next/navigation', () => ({
 
 // Mock next/image
 vi.mock('next/image', () => ({
-  default: function MockImage({ src, alt, fill, className, priority }: any) {
+  default: function MockImage({ src, alt, fill, className, priority, sizes }: any) {
     return (
       <img 
         src={src} 
         alt={alt} 
         className={className}
+        sizes={sizes}
+        data-fill={String(!!fill)}
         data-priority={priority}
       />
     );
@@ -91,6 +107,8 @@ describe('CourseCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubMatchMedia(true);
+    compareState.courses = [];
+    compareState.isComparing = () => false;
   });
 
   afterEach(() => {
@@ -116,6 +134,15 @@ describe('CourseCard', () => {
       render(<CourseCard course={mockCourse} priority={true} />);
       const image = screen.getByAltText(`${mockCourse.title} course thumbnail`);
       expect(image).toHaveAttribute('data-priority', 'true');
+    });
+
+    it('uses a responsive sizes hint and allows callers to override it', () => {
+      const { rerender } = render(<CourseCard course={mockCourse} />);
+      const image = screen.getByAltText(`${mockCourse.title} course thumbnail`);
+      expect(image).toHaveAttribute('sizes', expect.stringContaining('max-width: 640px'));
+
+      rerender(<CourseCard course={mockCourse} imageSizes="(max-width: 767px) 100vw, 25vw" />);
+      expect(image).toHaveAttribute('sizes', '(max-width: 767px) 100vw, 25vw');
     });
   });
 
@@ -219,6 +246,21 @@ describe('CourseCard', () => {
       const link = screen.getByRole('link');
       expect(link).toHaveAttribute('href', '/courses/test-slug');
     });
+
+    it('uses a stretched link so the whole card is clickable without nesting interactive controls', () => {
+      render(<CourseCard course={mockCourse} />);
+      const article = screen.getByRole('article');
+      const link = screen.getByRole('link', { name: mockCourse.title });
+
+      expect(link).toHaveClass('after:absolute', 'after:inset-0');
+      expect(article).toHaveClass('relative');
+      expect(article).toContainElement(link);
+      expect(article.closest('a')).toBeNull();
+      expect(screen.getByRole('button', { name: /add to wishlist/i }).closest('a')).toBeNull();
+      expect(
+        screen.getByRole('checkbox', { name: `Compare ${mockCourse.title}` }).closest('a'),
+      ).toBeNull();
+    });
   });
 
   describe('Category Display', () => {
@@ -244,6 +286,10 @@ describe('CourseCard', () => {
     it('shows progress bar when showProgress is provided', () => {
       render(<CourseCard course={mockCourse} showProgress={45} />);
       expect(screen.getByText(/45% complete/i)).toBeInTheDocument();
+      const progressbar = screen.getByRole('progressbar', { name: /course progress/i });
+      expect(progressbar).toHaveAttribute('aria-valuenow', '45');
+      expect(progressbar).toHaveAttribute('aria-valuemin', '0');
+      expect(progressbar).toHaveAttribute('aria-valuemax', '100');
     });
   });
 
@@ -252,6 +298,13 @@ describe('CourseCard', () => {
       render(<CourseCard course={mockCourse} />);
       expect(screen.getByText(/enroll now/i)).toBeInTheDocument();
     });
+
+    it('shows a Free label for zero-priced courses', () => {
+      render(<CourseCard course={{ ...mockCourse, price: 0, originalPrice: undefined }} />);
+      expect(screen.getByText('Free')).toBeInTheDocument();
+      expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+    });
+
     it('shows Enroll Free instead of price when freeCta is enabled', () => {
       const freeCourse = {
         ...mockCourse,
@@ -266,10 +319,60 @@ describe('CourseCard', () => {
    });
   });
 
+  describe('Compare Toggle', () => {
+    it('adds the course to the compare tray when checked', () => {
+      render(<CourseCard course={mockCourse} />);
+      const checkbox = screen.getByRole('checkbox', { name: `Compare ${mockCourse.title}` });
+
+      expect(checkbox).not.toBeChecked();
+      fireEvent.click(checkbox);
+
+      expect(mockCompareAdd).toHaveBeenCalledTimes(1);
+      expect(mockCompareAdd).toHaveBeenCalledWith(mockCourse);
+      expect(mockCompareRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes the course from the compare tray when unchecked', () => {
+      compareState.isComparing = (id) => id === mockCourse.id;
+      render(<CourseCard course={mockCourse} />);
+      const checkbox = screen.getByRole('checkbox', { name: `Compare ${mockCourse.title}` });
+
+      expect(checkbox).toBeChecked();
+      fireEvent.click(checkbox);
+
+      expect(mockCompareRemove).toHaveBeenCalledWith(mockCourse.id);
+      expect(mockCompareAdd).not.toHaveBeenCalled();
+    });
+
+    it('disables comparing a fourth course once the tray is full', () => {
+      compareState.courses = [
+        { ...mockCourse, id: 'other-1' },
+        { ...mockCourse, id: 'other-2' },
+        { ...mockCourse, id: 'other-3' },
+      ];
+      render(<CourseCard course={mockCourse} />);
+
+      expect(screen.getByRole('checkbox', { name: `Compare ${mockCourse.title}` })).toBeDisabled();
+    });
+
+    it('keeps the checkbox enabled for courses already in a full compare tray', () => {
+      compareState.courses = [
+        mockCourse,
+        { ...mockCourse, id: 'other-1' },
+        { ...mockCourse, id: 'other-2' },
+      ];
+      compareState.isComparing = (id) => id === mockCourse.id;
+      render(<CourseCard course={mockCourse} />);
+
+      expect(
+        screen.getByRole('checkbox', { name: `Compare ${mockCourse.title}` }),
+      ).toBeEnabled();
+    });
+  });
+
   describe('Hover Prefetching', () => {
     function getCardArticle() {
-      const link = screen.getByRole('link');
-      return link.querySelector('article') as HTMLElement;
+      return screen.getByRole('article');
     }
 
     beforeEach(() => {

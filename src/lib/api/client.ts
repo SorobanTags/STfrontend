@@ -43,6 +43,12 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export const authRedirect = {
+  to(url: string) {
+    window.location.href = url;
+  },
+};
+
 // ─── Response interceptor: retry + 401 redirect ──────────────────────────
 apiClient.interceptors.response.use(
   (res) => res,
@@ -65,7 +71,7 @@ apiClient.interceptors.response.use(
     // Redirect to login on 401 (only after retries are exhausted / not retryable)
     if (err.response?.status === 401 && typeof window !== 'undefined') {
       localStorage.removeItem('sorobanlard_token');
-      window.location.href = '/login';
+      authRedirect.to('/login');
     }
 
     return Promise.reject(err);

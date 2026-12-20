@@ -1,5 +1,4 @@
 import { createRef } from 'react';
-import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,7 +111,5 @@ describe('NotesPanel persistence (#96)', () => {
     expect(screen.getByText('B note')).toBeInTheDocument();
     rerender(<NotesPanel courseId="c1" lectureId="A" videoRef={videoRef} />);
     expect(screen.getByText('A note')).toBeInTheDocument();
-  });
-});
   });
 });

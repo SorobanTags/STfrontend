@@ -34,7 +34,7 @@ describe('QuickStats', () => {
   it('adapts grid column classes based on the number of stats', () => {
     const oneStat: Stats[] = [{ id: '1', label: 'Courses', value: 1 }];
     const { container: container1, unmount: unmount1 } = render(<QuickStats stats={oneStat} />);
-    expect(container1.firstChild).toHaveClass('grid-cols-1');
+    expect(container1.querySelector('dl')).toHaveClass('grid-cols-1');
     unmount1();
 
     const twoStats: Stats[] = [
@@ -42,7 +42,7 @@ describe('QuickStats', () => {
       { id: '2', label: 'Hours', value: 2 },
     ];
     const { container: container2, unmount: unmount2 } = render(<QuickStats stats={twoStats} />);
-    expect(container2.firstChild).toHaveClass('grid-cols-1', 'sm:grid-cols-2');
+    expect(container2.querySelector('dl')).toHaveClass('grid-cols-1', 'sm:grid-cols-2');
     unmount2();
 
     const threeStats: Stats[] = [
@@ -51,6 +51,6 @@ describe('QuickStats', () => {
       { id: '3', label: 'Certificates', value: 3 },
     ];
     const { container: container3 } = render(<QuickStats stats={threeStats} />);
-    expect(container3.firstChild).toHaveClass('grid-cols-1', 'sm:grid-cols-3');
+    expect(container3.querySelector('dl')).toHaveClass('grid-cols-1', 'sm:grid-cols-3');
   });
 });

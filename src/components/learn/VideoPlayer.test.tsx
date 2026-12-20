@@ -30,7 +30,7 @@ describe('VideoPlayer quality switch', () => {
     // Switch quality while playing: the element pauses itself on src swap
     // (no 'pause' event), so the UI must not keep showing "Pause".
     fireEvent.click(screen.getByRole('button', { name: 'Video quality' }));
-    fireEvent.click(screen.getByRole('option', { name: '720p' }));
+    fireEvent.click(screen.getByRole('button', { name: /set video quality to 720p/i }));
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
 
     // Once the new source is ready, playback resumes and the UI follows.

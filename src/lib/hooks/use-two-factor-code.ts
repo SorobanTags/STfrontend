@@ -10,7 +10,7 @@ interface UseTwoFactorCodeOptions {
 interface UseTwoFactorCodeResult {
   code: string;
   setCode: (value: string) => void;
-  error: string;
+  error: string | null;
   validate: () => boolean;
   reset: () => void;
 }
@@ -22,7 +22,7 @@ export function useTwoFactorCode({
   allowBackupCode = false,
 }: UseTwoFactorCodeOptions = {}): UseTwoFactorCodeResult {
   const [code, setCodeState] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   const setCode = useCallback(
     (value: string) => {
@@ -31,7 +31,7 @@ export function useTwoFactorCode({
       } else {
         setCodeState(value.replace(/\D/g, '').slice(0, MAX_DIGITS));
       }
-      setError('');
+      setError(null);
     },
     [allowBackupCode]
   );
@@ -45,7 +45,7 @@ export function useTwoFactorCode({
       } else {
         twoFactorCodeSchema.parse({ code });
       }
-      setError('');
+      setError(null);
       return true;
     } catch (err: any) {
       setError(err.errors?.[0]?.message || err.message || 'Invalid code format');
@@ -55,7 +55,7 @@ export function useTwoFactorCode({
 
   const reset = useCallback(() => {
     setCodeState('');
-    setError('');
+    setError(null);
   }, []);
 
   return { code, setCode, error, validate, reset };

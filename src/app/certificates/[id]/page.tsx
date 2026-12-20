@@ -66,7 +66,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CertificateVerifyPage({ params }: Props) {
-  const result = await getCertificateVerification(params.id);
+  let result: Awaited<ReturnType<typeof getCertificateVerification>> | null = null;
+  try {
+    result = await getCertificateVerification(params.id);
+  } catch {
+    result = null;
+  }
   const cert = result?.certificate;
   const valid = result?.valid;
 

@@ -18,6 +18,7 @@ vi.mock('@/lib/api/services', () => ({
 }));
 
 import { Header } from './Header';
+import { I18nProvider } from '@/lib/i18n';
 import { coursesApi } from '@/lib/api/services';
 import { CATEGORY_META } from '@/components/category/CategoryHero';
 
@@ -40,7 +41,11 @@ describe('Header category mega-menu', () => {
     vi.mocked(coursesApi.getCategories).mockRejectedValue(failure);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    render(<Header />);
+    render(
+      <I18nProvider>
+        <Header />
+      </I18nProvider>,
+    );
     await waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn.mock.calls[0]).toContain(failure);
 
