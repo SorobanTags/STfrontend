@@ -29,13 +29,25 @@ export default function LeaderboardPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    // Switching tabs quickly leaves the previous request in flight. Ignore its
+    // result so a slow "This Week" response cannot overwrite "All Time".
+    let active = true;
     setLoading(true);
     setError(null);
     leaderboardApi
       .get(period)
-      .then(setData)
-      .catch(() => setError('Failed to load leaderboard. Please try again.'))
-      .finally(() => setLoading(false));
+      .then((response) => {
+        if (active) setData(response);
+      })
+      .catch(() => {
+        if (active) setError('Failed to load leaderboard. Please try again.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [period, reloadKey]);
 
   // Derive current-user entry from API response or inject a placeholder

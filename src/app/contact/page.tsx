@@ -25,18 +25,20 @@ export default function ContactPage() {
   const toast = useToastContext();
 
   const validate = (data: ContactFormData): boolean => {
-    try {
-      contactFormSchema.parse(data);
+    const result = contactFormSchema.safeParse(data);
+    if (result.success) {
       setErrors({});
       return true;
-    } catch (err: any) {
-      const nextErrors: FormErrors = {};
-      err.errors?.forEach((error: any) => {
-        nextErrors[error.path[0] as keyof ContactFormData] = error.message;
-      });
-      setErrors(nextErrors);
-      return false;
     }
+    // zod 4 reports problems on `issues` (the old `errors` alias was removed),
+    // keep the first message per field so each input shows one clear error.
+    const nextErrors: FormErrors = {};
+    for (const issue of result.error.issues) {
+      const field = issue.path[0] as keyof ContactFormData;
+      if (!nextErrors[field]) nextErrors[field] = issue.message;
+    }
+    setErrors(nextErrors);
+    return false;
   };
 
   const handleChange = (

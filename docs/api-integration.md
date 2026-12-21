@@ -196,7 +196,7 @@ Paths are relative to `NEXT_PUBLIC_API_URL`. The frontend sends the bearer token
 | POST | `/2fa/disable` | |
 | GET | `/2fa/status` | Returns `{ enabled }` |
 
-`POST /api/analytics/web-vitals` is a route in the frontend itself (`src/app/api/analytics/web-vitals`), not a backend endpoint.
+`POST /api/analytics/web-vitals` is a route in the frontend itself (`src/app/api/analytics/web-vitals`), not a backend endpoint. It validates the body against `{ name: 'CLS' | 'FID' | 'INP' | 'LCP', value: number, rating: 'good' | 'needs-improvement' | 'poor', path?: string, timestamp?: number }`, returns `202 { ok: true }` for a valid metric and `400 { error, issues }` otherwise. Unknown fields are dropped and the body is not echoed back.
 
 Some features fall back to `localStorage` when an API call fails, including announcements, notifications, and payment methods. Check the wrapper in `services.ts` before assuming a call reached the backend.
 
