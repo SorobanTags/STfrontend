@@ -7,6 +7,14 @@ import { ShoppingBag, Minus, Percent, Tag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCartStore, useCartHydrated } from "@/lib/hooks/use-cart-store";
 import { formatUsdc, cn } from "@/lib/utils";
+import { promoCodesApi } from "@/lib/api/services";
+import { computePromoDiscount, type PromoDiscount } from "@/lib/utils/promo";
+
+/** A promo code validated by the API against one course in the cart. */
+interface AppliedPromo extends PromoDiscount {
+  code: string;
+  courseId: string;
+}
 
 interface OrderReviewProps {
   onNext: (discount: number) => void;
@@ -16,11 +24,10 @@ export function OrderReview({ onNext }: OrderReviewProps) {
   const hydrated = useCartHydrated();
   const { items, removeItem, getTotalPrice } = useCartStore();
   const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sequenceRef = useRef(0);
   const isMountedRef = useRef(true);
 
@@ -28,60 +35,77 @@ export function OrderReview({ onNext }: OrderReviewProps) {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
     };
   }, []);
 
   const subtotal = getTotalPrice();
   // Platform fee and discount use decimal arithmetic (formatUsdc handles toFixed(2))
   const platformFee = subtotal * 0.025; // 2.5% platform fee
-  const discount = promoApplied ? subtotal * 0.1 : 0; // 10% promo discount
+  // The discount comes from the validated code (percentage or fixed) and only
+  // applies to the course it was validated for, never the whole cart.
+  const promoItem = appliedPromo
+    ? items.find((item) => item.courseId === appliedPromo.courseId)
+    : undefined;
+  const discount = computePromoDiscount(
+    promoItem ? appliedPromo : null,
+    promoItem?.course.price ?? 0,
+  );
   const total = subtotal + platformFee - discount;
+  const promoLabel = appliedPromo
+    ? appliedPromo.discountType === "PERCENTAGE"
+      ? `${appliedPromo.discountValue}% off`
+      : `${formatUsdc(appliedPromo.discountValue)} off`
+    : "";
 
-  const handleApplyPromo = () => {
+  // Drop the promo if the course it applied to leaves the cart.
+  useEffect(() => {
+    if (appliedPromo && !promoItem) setAppliedPromo(null);
+  }, [appliedPromo, promoItem]);
+
+  const handleApplyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
     if (!code) {
       setPromoError("Please enter a promo code.");
       return;
     }
 
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-    }
-
     const currentSequence = ++sequenceRef.current;
     setPromoLoading(true);
     setPromoError(null);
 
-    // Simulate promo code validation
-    timerRef.current = setTimeout(() => {
-      if (!isMountedRef.current || currentSequence !== sequenceRef.current) {
+    // Promo codes are issued per course by instructors, so validate the code
+    // with the API against each course in the cart until one accepts it.
+    let lastError: unknown = null;
+    for (const item of items) {
+      try {
+        const result = await promoCodesApi.validate(code, item.courseId);
+        if (!isMountedRef.current || currentSequence !== sequenceRef.current) return;
+        setAppliedPromo({
+          code,
+          courseId: item.courseId,
+          discountType: result.discountType,
+          discountValue: Number(result.discountValue),
+        });
+        setPromoLoading(false);
         return;
+      } catch (error) {
+        lastError = error;
       }
+    }
 
-      if (code === "LEARN10" || code === "STUDENT") {
-        setPromoApplied(true);
-        setPromoError(null);
-      } else {
-        setPromoError(
-          'Invalid or expired promo code. Try "LEARN10" or "STUDENT".',
-        );
-        setPromoApplied(false);
-      }
-
-      setPromoLoading(false);
-    }, 800);
+    if (!isMountedRef.current || currentSequence !== sequenceRef.current) return;
+    setAppliedPromo(null);
+    setPromoError(
+      (lastError as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Invalid or expired promo code.",
+    );
+    setPromoLoading(false);
   };
 
   const handleRemovePromo = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-    }
     sequenceRef.current++;
     setPromoLoading(false);
-    setPromoApplied(false);
+    setAppliedPromo(null);
     setPromoCode("");
     setPromoError(null);
   };
@@ -204,12 +228,12 @@ export function OrderReview({ onNext }: OrderReviewProps) {
             <span className="text-sm font-medium text-ink-700">Promo code</span>
           </div>
 
-          {promoApplied ? (
+          {appliedPromo ? (
             <div className="flex items-center justify-between rounded-lg border border-leaf-200 bg-leaf-50 px-4 py-3">
               <div className="flex items-center gap-2">
                 <Percent className="h-4 w-4 text-leaf-600" />
                 <span className="text-sm font-medium text-leaf-800">
-                  {promoCode.toUpperCase()} — 10% discount applied
+                  {appliedPromo.code} — {promoLabel} {promoItem?.course.title ?? ""} applied
                 </span>
               </div>
               <button
@@ -247,16 +271,6 @@ export function OrderReview({ onNext }: OrderReviewProps) {
           {promoError && (
             <p className="mt-2 text-xs text-rose-600">{promoError}</p>
           )}
-          <p className="mt-2 text-[11px] text-ink-400">
-            Try codes:{" "}
-            <kbd className="rounded bg-ink-100 px-1 py-0.5 font-mono text-[10px]">
-              LEARN10
-            </kbd>{" "}
-            or{" "}
-            <kbd className="rounded bg-ink-100 px-1 py-0.5 font-mono text-[10px]">
-              STUDENT
-            </kbd>
-          </p>
         </div>
 
         {/* Continue button */}
@@ -291,11 +305,11 @@ export function OrderReview({ onNext }: OrderReviewProps) {
               </dd>
             </div>
 
-            {promoApplied && (
+            {appliedPromo && discount > 0 && (
               <div className="flex items-center justify-between text-sm">
                 <dt className="flex items-center gap-1 text-leaf-700">
                   <Percent className="h-3.5 w-3.5" />
-                  Discount (10%)
+                  Discount ({appliedPromo.code})
                 </dt>
                 <dd className="font-medium text-leaf-700">
                   -{formatUsdc(discount)}

@@ -27,6 +27,10 @@ vi.mock("next/link", () => ({
   },
 }));
 
+vi.mock("@/lib/api/services", () => ({
+  promoCodesApi: { validate: vi.fn() },
+}));
+
 vi.mock("@/lib/utils", () => ({
   formatUsdc: vi.fn((price: number) => `$${price.toFixed(2)}`),
   cn: (...args: string[]) => args.filter(Boolean).join(" "),
@@ -78,6 +82,7 @@ const mockCartItems: CartItem[] = [
 ];
 
 const { useCartStore } = await import("@/lib/hooks/use-cart-store");
+const { promoCodesApi } = await import("@/lib/api/services");
 
 describe("OrderReview", () => {
   beforeEach(() => {
@@ -183,7 +188,16 @@ describe("OrderReview", () => {
         removeItem: vi.fn(),
         getTotalPrice: vi.fn(() => 125.0),
       });
+      vi.mocked(promoCodesApi.validate).mockReset();
     });
+
+    async function applyCode(code: string) {
+      const user = userEvent.setup({ delay: null });
+      render(<OrderReview onNext={vi.fn()} />);
+      await user.type(screen.getByPlaceholderText(/enter promo code/i), code);
+      await user.click(screen.getByRole("button", { name: /apply/i }));
+      return user;
+    }
 
     it("renders promo code input when no promo is applied", () => {
       render(<OrderReview onNext={vi.fn()} />);
@@ -192,121 +206,86 @@ describe("OrderReview", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows apply button for promo code", () => {
-      render(<OrderReview onNext={vi.fn()} />);
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      expect(applyButton).toBeInTheDocument();
-    });
-
     it("disables apply button when input is empty", () => {
       render(<OrderReview onNext={vi.fn()} />);
       const applyButton = screen.getByRole("button", { name: /apply/i });
       expect(applyButton).toBeDisabled();
     });
 
-    it("enables apply button when promo code is entered", async () => {
-      const user = userEvent.setup({ delay: null });
+    it("no longer advertises hardcoded demo codes", () => {
       render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "LEARN10");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      expect(applyButton).not.toBeDisabled();
+      expect(screen.queryByText(/try codes/i)).not.toBeInTheDocument();
     });
 
-    it("shows error for invalid promo code", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "INVALID");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
+    it("validates the code with the API and applies a percentage discount to its course only", async () => {
+      vi.mocked(promoCodesApi.validate).mockResolvedValue({
+        discountType: "PERCENTAGE",
+        discountValue: 20,
+      } as any);
+
+      await applyCode("spring20");
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/invalid or expired promo code/i),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/SPRING20 — 20% off React Basics applied/)).toBeInTheDocument();
       });
+      expect(promoCodesApi.validate).toHaveBeenCalledWith("SPRING20", "course-1");
+      // 20% of the $50 course, not of the $125 cart.
+      expect(screen.getByText("-$10.00")).toBeInTheDocument();
+      // 125 + 3.125 fee - 10
+      expect(screen.getByText("$118.13")).toBeInTheDocument();
     });
 
-    it("applies LEARN10 promo code successfully", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "LEARN10");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
+    it("tries each course in the cart until the code applies", async () => {
+      vi.mocked(promoCodesApi.validate)
+        .mockRejectedValueOnce(new Error("not for this course"))
+        .mockResolvedValueOnce({ discountType: "FIXED", discountValue: 15 } as any);
+
+      await applyCode("ADV15");
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/learn10 — 10% discount applied/i),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/ADV15 — \$15\.00 off Advanced React applied/)).toBeInTheDocument();
       });
+      expect(promoCodesApi.validate).toHaveBeenNthCalledWith(2, "ADV15", "course-2");
+      expect(screen.getByText("-$15.00")).toBeInTheDocument();
     });
 
-    it("applies STUDENT promo code successfully", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "STUDENT");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText(/student — 10% discount applied/i),
-        ).toBeInTheDocument();
+    it("shows the API error when no course accepts the code", async () => {
+      vi.mocked(promoCodesApi.validate).mockRejectedValue({
+        response: { data: { message: "Promo code has expired" } },
       });
-    });
 
-    it("shows remove button for applied promo", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "LEARN10");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
+      await applyCode("OLD");
 
       await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /^remove$/i }),
-        ).toBeInTheDocument();
+        expect(screen.getByText("Promo code has expired")).toBeInTheDocument();
+      });
+      expect(screen.queryByText(/discount \(/i)).not.toBeInTheDocument();
+    });
+
+    it("rejects the former demo codes unless the API accepts them", async () => {
+      vi.mocked(promoCodesApi.validate).mockRejectedValue(new Error("Invalid"));
+
+      await applyCode("LEARN10");
+
+      await waitFor(() => {
+        expect(screen.getByText(/invalid or expired promo code/i)).toBeInTheDocument();
       });
     });
 
     it("removes applied promo when remove button is clicked", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "LEARN10");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
+      vi.mocked(promoCodesApi.validate).mockResolvedValue({
+        discountType: "PERCENTAGE",
+        discountValue: 10,
+      } as any);
+      const user = await applyCode("TEN");
 
-      await waitFor(() => {
-        expect(
-          screen.getByText(/learn10 — 10% discount applied/i),
-        ).toBeInTheDocument();
-      });
-
-      const removeButton = screen.getByRole("button", { name: /^remove$/i });
+      const removeButton = await screen.findByRole("button", { name: /^remove$/i });
       await user.click(removeButton);
 
       await waitFor(() => {
         expect(
           screen.getByPlaceholderText(/enter promo code/i),
         ).toBeInTheDocument();
-      });
-    });
-
-    it("displays discount in price breakdown when applied", async () => {
-      const user = userEvent.setup({ delay: null });
-      render(<OrderReview onNext={vi.fn()} />);
-      const input = screen.getByPlaceholderText(/enter promo code/i);
-      await user.type(input, "LEARN10");
-      const applyButton = screen.getByRole("button", { name: /apply/i });
-      await user.click(applyButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/discount \(10%\)/i)).toBeInTheDocument();
       });
     });
   });
