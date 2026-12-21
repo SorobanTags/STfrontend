@@ -89,3 +89,28 @@ export function getCategoryMeta(slug: string): CategoryMeta {
     gradient: 'from-sorobanlard-lilac to-saffron-100',
   };
 }
+
+/**
+ * URL slug for a category name: lowercase, accents stripped, every run of
+ * non-alphanumerics becomes one hyphen ("UI/UX Design" -> "ui-ux-design").
+ * Used everywhere category links are built so they all agree (#202).
+ */
+export function categorySlug(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The real category name for a slug, taken from the API's category list when
+ * available. Title-casing the slug only works for simple names ("IT Support"
+ * would become "It Support" and match no courses).
+ */
+export function resolveCategoryName(slug: string, categories: Array<{ name: string }> = []): string {
+  const match = categories.find((category) => categorySlug(category.name) === slug);
+  return match?.name ?? getCategoryMeta(slug).name;
+}
+

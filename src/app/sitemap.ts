@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { categorySlug } from '@/lib/category-meta';
 import { getCategoriesForSitemap, getCoursesForSitemap } from '@/lib/api/server';
 import { absoluteUrl, PUBLIC_ROUTES } from '@/lib/seo';
 
@@ -25,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Must match the slug rule in categories/[slug] generateStaticParams so every
   // category URL listed here is the canonical /categories/[slug] landing page.
   const categoryRoutes: MetadataRoute.Sitemap = categories.map((category) => ({
-    url: absoluteUrl(`/categories/${category.name.toLowerCase().replace(/\s+/g, '-')}`),
+    url: absoluteUrl(`/categories/${categorySlug(category.name)}`),
     lastModified: now,
     changeFrequency: 'weekly',
     priority: 0.7,
