@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   REFERRAL_STORAGE_KEY,
   buildReferralLink,
@@ -56,5 +56,20 @@ describe('referral storage', () => {
     storeReferralCode('ada01');
     clearReferralCode();
     expect(getStoredReferralCode()).toBeUndefined();
+  });
+});
+
+describe('buildReferralLink site URL', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('uses NEXT_PUBLIC_SITE_URL so preview and staging links stay in that environment', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://staging.sorobanlard.com/');
+    vi.resetModules();
+    const { buildReferralLink: build } = await import('./referral');
+
+    expect(build('ada01')).toBe('https://staging.sorobanlard.com/ref/ada01');
   });
 });

@@ -1,5 +1,12 @@
+import { siteUrl } from '@/lib/seo';
+
 export const REFERRAL_STORAGE_KEY = 'sorobanlard_referral_code';
-export const REFERRAL_BASE_URL = 'https://sorobanlard.com';
+/**
+ * Origin of shared referral links. Follows NEXT_PUBLIC_SITE_URL like canonical
+ * URLs do, so links created on preview/staging point at that environment
+ * instead of production.
+ */
+export const REFERRAL_BASE_URL = siteUrl;
 
 const REFERRAL_CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
