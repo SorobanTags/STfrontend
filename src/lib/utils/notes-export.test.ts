@@ -86,6 +86,13 @@ describe('notesToMarkdown', () => {
 });
 
 describe('notesFilename', () => {
+  it('keeps accented letters instead of dropping them', () => {
+    expect(
+      notesFilename({ courseTitle: 'Pâtisserie Française', lectureTitle: 'Crème brûlée' }, 'fallback', 'md'),
+    ).toBe('notes-patisserie-francaise-creme-brulee.md');
+    expect(notesFilename({ courseTitle: 'Àṣà Yorùbá' }, 'fallback', 'pdf')).toBe('notes-asa-yoruba.pdf');
+  });
+
   it('slugifies course and lecture titles into the filename', () => {
     expect(
       notesFilename({ courseTitle: 'Baking 101!', lectureTitle: 'Intro & Basics' }, 'fallback', 'md'),
