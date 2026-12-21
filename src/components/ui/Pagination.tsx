@@ -58,14 +58,17 @@ export function Pagination({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // Determine effective active page from prop or URL
-  const urlParamValue = searchParams?.get(paramName);
-  const parsedUrlPage = urlParamValue ? parseInt(urlParamValue, 10) : 1;
-  const activePage = currentPage ?? (isNaN(parsedUrlPage) || parsedUrlPage < 1 ? 1 : parsedUrlPage);
-
   // Determine effective total pages
   const finalTotalPages =
     totalPages ?? (totalItems !== undefined && itemsPerPage > 0 ? Math.ceil(totalItems / itemsPerPage) : 0);
+
+  // Determine effective active page from prop or URL, clamped to the available
+  // pages. A stale link such as ?page=999 for 5 pages otherwise rendered
+  // "Page 999 of 5" with no current page and a Previous button that did nothing.
+  const urlParamValue = searchParams?.get(paramName);
+  const parsedUrlPage = urlParamValue ? parseInt(urlParamValue, 10) : 1;
+  const requestedPage = currentPage ?? (isNaN(parsedUrlPage) || parsedUrlPage < 1 ? 1 : parsedUrlPage);
+  const activePage = Math.min(Math.max(requestedPage, 1), Math.max(finalTotalPages, 1));
 
   const pageButtonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const hasMounted = useRef(false);

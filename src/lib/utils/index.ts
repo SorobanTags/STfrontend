@@ -16,9 +16,19 @@ export const shortAddress = (a: string, chars = 4) =>
 /** Copy text to the system clipboard. Resolves when the browser accepts the write. */
 export const copyToClipboard = (text: string) => navigator.clipboard.writeText(text);
 
-/** Convert USDC price (already in human-readable form from backend) to display string */
-export const formatUsdc = (price: number | string) =>
-  `$${parseFloat(String(price)).toFixed(2)}`;
+/**
+ * Convert USDC price (already in human-readable form from backend) to display string.
+ * Rounds half-cents up (1.005 -> "$1.01", which plain toFixed rounds down), puts the
+ * sign before the symbol ("-$5.00"), and shows "—" instead of "$NaN" when the price
+ * is missing or not a number.
+ */
+export const formatUsdc = (price: number | string | null | undefined): string => {
+  const value = typeof price === 'number' ? price : parseFloat(String(price ?? ''));
+  if (!Number.isFinite(value)) return '—';
+  const cents = Math.round((Math.abs(value) + Number.EPSILON) * 100);
+  const sign = value < 0 && cents > 0 ? '-' : '';
+  return `${sign}$${(cents / 100).toFixed(2)}`;
+};
 
 /** Convert stroops to USDC */
 export const stroopsToUsdc = (stroops: string | bigint) => {

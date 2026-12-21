@@ -118,3 +118,32 @@ describe('Pagination jump-to-page', () => {
     });
   });
 });
+
+describe('Pagination out-of-range page (stale links)', () => {
+  beforeEach(() => push.mockClear());
+
+  it('clamps a page past the end to the last page', () => {
+    render(<Pagination currentPage={999} totalPages={5} />);
+
+    expect(screen.getByText('Page 5 of 5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 5' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
+  });
+
+  it('lets Previous move back from a clamped page', () => {
+    const onPageChange = vi.fn();
+    render(<Pagination currentPage={999} totalPages={5} onPageChange={onPageChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to previous page' }));
+
+    expect(onPageChange).toHaveBeenCalledWith(4);
+    expect(push).toHaveBeenCalledWith('/courses?page=4', { scroll: false });
+  });
+
+  it('clamps a page below 1 to the first page', () => {
+    render(<Pagination currentPage={0} totalPages={5} />);
+
+    expect(screen.getByText('Page 1 of 5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to previous page' })).toBeDisabled();
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCourseDuration, usdcToStroops } from './index';
+import { formatCourseDuration, formatUsdc, usdcToStroops } from './index';
 
 describe('usdcToStroops', () => {
   it('converts whole USDC amounts to stroops', () => {
@@ -45,5 +45,31 @@ describe('formatCourseDuration', () => {
   it('shows hours and minutes at or above an hour', () => {
     expect(formatCourseDuration(60 * 60)).toBe('1h 0m');
     expect(formatCourseDuration(2 * 3600 + 5 * 60)).toBe('2h 5m');
+  });
+});
+
+describe('formatUsdc', () => {
+  it('formats numbers and numeric strings to two decimals', () => {
+    expect(formatUsdc(35)).toBe('$35.00');
+    expect(formatUsdc('19.9')).toBe('$19.90');
+    expect(formatUsdc(0)).toBe('$0.00');
+  });
+
+  it('rounds half-cents up instead of down', () => {
+    expect(formatUsdc(1.005)).toBe('$1.01');
+    expect(formatUsdc(0.1 + 0.2)).toBe('$0.30');
+  });
+
+  it('shows a placeholder instead of $NaN for missing or invalid prices', () => {
+    expect(formatUsdc(undefined)).toBe('—');
+    expect(formatUsdc(null)).toBe('—');
+    expect(formatUsdc('')).toBe('—');
+    expect(formatUsdc('abc')).toBe('—');
+    expect(formatUsdc(Number.NaN)).toBe('—');
+  });
+
+  it('puts the minus sign before the currency symbol and never shows -$0.00', () => {
+    expect(formatUsdc(-5)).toBe('-$5.00');
+    expect(formatUsdc(-0.001)).toBe('$0.00');
   });
 });

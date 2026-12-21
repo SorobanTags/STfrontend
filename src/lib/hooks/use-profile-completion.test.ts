@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { useProfileCompletion } from './use-profile-completion';
 import type { User } from '@/types';
+import { Keypair } from '@stellar/stellar-sdk';
 
 describe('useProfileCompletion', () => {
   const mockUser = (overrides?: Partial<User>): User => ({
@@ -151,10 +152,32 @@ describe('useProfileCompletion', () => {
       });
       const { result } = renderHook(() => useProfileCompletion(user, 'INSTRUCTOR'));
 
-      // Note: payout is currently hardcoded as false, so this will be 80%
-      // TODO: Update to 100% when payout method data is available
+      // The mock user's stellarAddress ('GXXXXXX') is not a valid account, so payout is incomplete.
       expect(result.current.completedCount).toBe(4);
       expect(result.current.totalCount).toBe(5);
+    });
+
+    it('reaches 100% once the instructor has a valid Stellar payout account', () => {
+      const user = mockUser({
+        role: 'INSTRUCTOR',
+        stellarAddress: Keypair.random().publicKey(),
+        avatarUrl: 'https://example.com/avatar.jpg',
+        name: 'Jane Instructor',
+        email: 'jane@example.com',
+        bio: 'I teach amazing courses',
+      });
+      const { result } = renderHook(() => useProfileCompletion(user, 'INSTRUCTOR'));
+
+      expect(result.current.items.find((i) => i.key === 'payout')?.completed).toBe(true);
+      expect(result.current.percentage).toBe(100);
+      expect(result.current.isComplete).toBe(true);
+    });
+
+    it('does not count a malformed Stellar address as a payout method', () => {
+      const user = mockUser({ role: 'INSTRUCTOR', stellarAddress: 'G' + 'A'.repeat(55) });
+      const { result } = renderHook(() => useProfileCompletion(user, 'INSTRUCTOR'));
+
+      expect(result.current.items.find((i) => i.key === 'payout')?.completed).toBe(false);
     });
   });
 

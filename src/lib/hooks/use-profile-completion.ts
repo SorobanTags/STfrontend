@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { StrKey } from '@stellar/stellar-sdk';
 import type { User, UserRole } from '@/types';
 
 export interface CompletionItem {
@@ -19,7 +20,8 @@ interface ProfileCompletionResult {
 /**
  * Calculates profile completion percentage and returns checklist items.
  * For students: Avatar, Name, Email, Bio (4 items = 100%)
- * For instructors: Avatar, Name, Email, Bio, Payout method (5 items = 100%)
+ * For instructors: Avatar, Name, Email, Bio, Payout method (5 items = 100%).
+ * The payout method is complete when the user has a valid Stellar account to receive revenue.
  */
 export function useProfileCompletion(user: User | null, role: UserRole = 'STUDENT'): ProfileCompletionResult {
   return useMemo(() => {
@@ -69,7 +71,10 @@ export function useProfileCompletion(user: User | null, role: UserRole = 'STUDEN
         key: 'payout',
         label: 'Payout method',
         href: '/dashboard/settings',
-        completed: false, // TODO: Update based on actual payout method data once available
+        // Course revenue is paid on-chain to the instructor's Stellar account
+        // (the address that registers the course), so a valid account is the
+        // payout method. Previously hardcoded to false, capping instructors at 80%.
+        completed: !!user.stellarAddress && StrKey.isValidEd25519PublicKey(user.stellarAddress),
       });
     }
 
