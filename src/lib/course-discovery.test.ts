@@ -7,6 +7,7 @@ import {
   getDurationFilterLabel,
   getPriceFilterLabel,
   matchesDuration,
+  durationBucket,
   matchesPrice,
   needsFullCatalogue,
   parseCourseDiscoveryParams,
@@ -166,6 +167,21 @@ describe('matchesDuration', () => {
       expect(matchesDuration(totalSeconds, bucket)).toBe(true);
     }
     expect(getDurationBucket(Number.NaN)).toBe('short');
+  });
+});
+
+describe('durationBucket', () => {
+  it('assigns the same timeline as matchesDuration', () => {
+    expect(durationBucket(0)).toBe('short');
+    expect(durationBucket(3 * 3600 - 1)).toBe('short');
+    expect(durationBucket(3 * 3600)).toBe('medium');
+    expect(durationBucket(7 * 3600 - 1)).toBe('medium');
+    expect(durationBucket(7 * 3600)).toBe('long');
+
+    for (const seconds of [0, 3 * 3600 - 1, 3 * 3600, 7 * 3600 - 1, 7 * 3600]) {
+      const bucket = durationBucket(seconds);
+      expect(matchesDuration(seconds, bucket)).toBe(true);
+    }
   });
 });
 

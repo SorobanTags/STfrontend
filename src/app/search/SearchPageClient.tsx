@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useState, useEffect, useMemo, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import { SearchBar } from '@/components/search/SearchBar';
 import { FilterPanel } from '@/components/search/FilterPanel';
@@ -247,6 +247,7 @@ function SearchPageContent() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const filterTriggerRef = useRef<HTMLButtonElement>(null);
 
   const searchParamsString = searchParams.toString();
   const currentSnapshot = useMemo<SearchSnapshot>(
@@ -436,7 +437,7 @@ function SearchPageContent() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-2xl font-bold text-ink-900">Search Courses</h1>
-              <p className="text-sm text-ink-500 mt-1">
+              <p className="text-sm text-ink-500 mt-1" role="status" aria-live="polite" aria-atomic="true">
                 {isLoading ? <ResultsCountSkeleton /> : `${filteredCourses.length} course${filteredCourses.length !== 1 ? 's' : ''} found`}
               </p>
             </div>
@@ -479,6 +480,7 @@ function SearchPageContent() {
             onClose={() => setShowFilters(false)}
             courses={MOCK_COURSES}
             resultCount={filteredCourses.length}
+            triggerRef={filterTriggerRef}
           />
 
           {/* Main Content */}
@@ -486,8 +488,11 @@ function SearchPageContent() {
             {/* Mobile Filter Toggle */}
             <div className="mb-6 lg:hidden">
               <button
+                ref={filterTriggerRef}
                 type="button"
                 onClick={() => setShowFilters(true)}
+                aria-expanded={showFilters}
+                aria-controls="mobile-filter-drawer"
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-sorobanlard-lilac px-4 py-2 text-sm font-medium text-sorobanlard-deep transition-colors hover:bg-saffron-100"
               >
                 <SlidersHorizontal className="h-4 w-4" />

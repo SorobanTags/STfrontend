@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import {
-  COURSE_DURATION_OPTIONS,
-  getDurationBucket,
-  type CourseDurationFilter,
-} from '@/lib/course-discovery';
+import { durationBucket } from '@/lib/course-discovery';
 
 export type SortOption =
   | 'relevance'
@@ -15,18 +11,17 @@ export type SortOption =
   | 'price-high';
 
 /** Duration buckets keyed off `course.totalDuration` (seconds). */
-export type DurationBucket = Exclude<CourseDurationFilter, ''>;
+export type DurationBucket = 'short' | 'medium' | 'long';
 
-/** Same labels and 3h/7h boundaries as the /courses catalogue filters. */
-export const DURATION_BUCKETS: { value: DurationBucket; label: string }[] =
-  COURSE_DURATION_OPTIONS.map(({ value, label }) => ({ value, label }));
-
-/** Upper bound for the search price slider, in cents. */
-export const MAX_PRICE_FILTER_CENTS = 10000;
+export const DURATION_BUCKETS: { value: DurationBucket; label: string }[] = [
+  { value: 'short', label: 'Short (under 3h)' },
+  { value: 'medium', label: 'Medium (3–7h)' },
+  { value: 'long', label: 'Long (7h+)' },
+];
 
 /** Maps a course's total seconds onto a duration bucket. */
 export function durationToBucket(totalSeconds: number): DurationBucket {
-  return getDurationBucket(totalSeconds);
+  return durationBucket(totalSeconds);
 }
 
 /**

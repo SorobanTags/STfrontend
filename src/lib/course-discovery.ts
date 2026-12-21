@@ -107,6 +107,12 @@ export function matchesDuration(totalSeconds: number, filter: CourseDurationFilt
   return getDurationBucket(totalSeconds) === filter;
 }
 
+export function durationBucket(totalSeconds: number): Exclude<CourseDurationFilter, ''> {
+  if (totalSeconds < SHORT_COURSE_MAX_EXCLUSIVE_SECONDS) return 'short';
+  if (totalSeconds < MEDIUM_COURSE_MAX_EXCLUSIVE_SECONDS) return 'medium';
+  return 'long';
+}
+
 const enrollments = (course: Course) =>
   course.totalEnrollments || course._count?.enrollments || 0;
 

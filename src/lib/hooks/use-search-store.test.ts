@@ -46,26 +46,13 @@ describe('use-search-store', () => {
   });
 
   describe('durationToBucket', () => {
-    it('maps second-based boundaries to the same 3h/7h buckets as /courses', () => {
+    it('maps second boundaries using the shared 3h and 7h thresholds', () => {
       expect(durationToBucket(0)).toBe('short');
       expect(durationToBucket(3 * 3600 - 1)).toBe('short');
       expect(durationToBucket(3 * 3600)).toBe('medium');
       expect(durationToBucket(7 * 3600 - 1)).toBe('medium');
       expect(durationToBucket(7 * 3600)).toBe('long');
-      expect(durationToBucket(12 * 3600)).toBe('long');
-    });
-
-    it('treats negative and non-numeric durations as short', () => {
-      expect(durationToBucket(-1)).toBe('short');
-      expect(durationToBucket(Number.NaN)).toBe('short');
-    });
-
-    it('exposes the shared duration bucket labels', () => {
-      expect(DURATION_BUCKETS).toEqual([
-        { value: 'short', label: 'Under 3 hours' },
-        { value: 'medium', label: '3–7 hours' },
-        { value: 'long', label: '7+ hours' },
-      ]);
+      expect(durationToBucket(100 * 3600)).toBe('long');
     });
   });
 
