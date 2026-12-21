@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize, Subtitles, Settings,
-  PictureInPicture2, RectangleHorizontal,
+  PictureInPicture2, Keyboard,
 } from 'lucide-react';
 import { cn, formatDuration } from '@/lib/utils';
 import { PLAYBACK_SPEEDS, formatPlaybackSpeed } from '@/lib/video-playback';
@@ -28,24 +27,10 @@ interface VideoControlsProps {
   subtitlesOn: boolean;
   isFullscreen: boolean;
   hasCaptions: boolean;
-  /** Available caption tracks (label + language) */
-  captionTracks?: CaptionTrackOption[];
-  /** Currently selected caption track language */
-  activeCaptionLang?: string;
-  /** Called when the user picks a caption track */
-  onCaptionTrackChange?: (lang: string) => void;
-  /** Whether autoplay is currently enabled */
+  /** Whether autoplay-next is currently enabled */
   autoplay: boolean;
   /** Called when the user toggles the autoplay switch */
   onAutoplayChange: (enabled: boolean) => void;
-  /** Whether loop mode is currently enabled */
-  loop: boolean;
-  /** Called when the user toggles the loop switch */
-  onLoopChange: (enabled: boolean) => void;
-  /** Whether the current video is bookmarked as watch later */
-  watchLater: boolean;
-  /** Called when the user toggles the watch later bookmark */
-  onWatchLaterToggle: () => void;
   /** Currently active quality level */
   quality: VideoQualityLevel;
   /** Map of available quality URLs — keys that are present become selectable */
@@ -61,8 +46,14 @@ interface VideoControlsProps {
   onFullscreen: () => void;
   /** Whether the controls are currently visible (hidden while auto-hidden) */
   visible?: boolean;
-  /** Called when the user opens the keyboard shortcuts help dialog */
-  onShowShortcuts?: () => void;
+  /** Whether the video is currently in picture-in-picture mode */
+  isPip?: boolean;
+  /** Whether picture-in-picture is available in this browser */
+  pipSupported?: boolean;
+  onPipToggle?: () => void;
+  /** Ref for the button that opens the keyboard shortcuts dialog */
+  shortcutsButtonRef?: RefObject<HTMLButtonElement>;
+  onOpenShortcuts?: () => void;
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
@@ -70,10 +61,14 @@ export function VideoControls({
   playing, currentTime, duration, volume, muted, speed,
   subtitlesOn, isFullscreen, hasCaptions,
   autoplay, onAutoplayChange,
-  loop, onLoopChange,
   quality, videoQualities, onQualityChange,
   onPlayPause, onSeek, onVolume, onMute, onSpeed, onSubtitles, onFullscreen,
-  visible = true, onShowShortcuts,
+  visible = true,
+  isPip = false,
+  pipSupported = false,
+  onPipToggle,
+  shortcutsButtonRef,
+  onOpenShortcuts,
 }: VideoControlsProps) {
   const [qualityOpen, setQualityOpen] = useState(false);
   const qualityRef = useRef<HTMLDivElement>(null);
@@ -123,7 +118,7 @@ export function VideoControls({
         >
           {playing
             ? <Pause className="w-4 h-4 fill-current" />
-            : <Play  className="w-4 h-4 fill-current" />
+            : <Play className="w-4 h-4 fill-current" />
           }
         </button>
 
@@ -306,24 +301,18 @@ export function VideoControls({
           </button>
         )}
 
-        {/* Theater mode */}
-        {onTheaterToggle && (
-          <button
-            type="button"
-            onClick={onTheaterToggle}
-            className={cn(
-              'rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300',
-              isTheater
-                ? 'bg-saffron-500/25 text-saffron-200'
-                : 'text-white hover:text-saffron-300',
-            )}
-            aria-label={isTheater ? 'Exit theater mode' : 'Enter theater mode'}
-            aria-pressed={isTheater}
-            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
-          >
-            <RectangleHorizontal className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
+        {/* Keyboard shortcuts help */}
+        <button
+          ref={shortcutsButtonRef}
+          type="button"
+          onClick={onOpenShortcuts}
+          className="text-white hover:text-saffron-300 transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300"
+          aria-label="Keyboard shortcuts"
+          aria-haspopup="dialog"
+          title="Keyboard shortcuts (?)"
+        >
+          <Keyboard className="w-4 h-4" aria-hidden="true" />
+        </button>
 
         {/* Fullscreen */}
         <button
@@ -338,8 +327,6 @@ export function VideoControls({
           }
         </button>
       </div>
-
     </div>
   );
 }
-

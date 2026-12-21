@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { durationBucket } from '@/lib/course-discovery';
 
 export type SortOption =
   | 'relevance'
@@ -9,20 +10,18 @@ export type SortOption =
   | 'price-low'
   | 'price-high';
 
-/** Duration buckets keyed off `course.totalDuration` (minutes). */
+/** Duration buckets keyed off `course.totalDuration` (seconds). */
 export type DurationBucket = 'short' | 'medium' | 'long';
 
 export const DURATION_BUCKETS: { value: DurationBucket; label: string }[] = [
   { value: 'short', label: 'Short (under 3h)' },
-  { value: 'medium', label: 'Medium (3–10h)' },
-  { value: 'long', label: 'Long (over 10h)' },
+  { value: 'medium', label: 'Medium (3–7h)' },
+  { value: 'long', label: 'Long (7h+)' },
 ];
 
-/** Maps a course's total minutes onto a duration bucket. */
-export function durationToBucket(totalMinutes: number): DurationBucket {
-  if (totalMinutes < 180) return 'short';
-  if (totalMinutes <= 600) return 'medium';
-  return 'long';
+/** Maps a course's total seconds onto a duration bucket. */
+export function durationToBucket(totalSeconds: number): DurationBucket {
+  return durationBucket(totalSeconds);
 }
 
 /**

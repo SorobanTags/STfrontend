@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 interface UseMobileDrawerFocusTrapOptions {
   isOpen: boolean;
@@ -22,16 +22,30 @@ export function useMobileDrawerFocusTrap({
   triggerRef,
   onClose,
 }: UseMobileDrawerFocusTrapOptions) {
+  const wasOpenRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const container = containerRef.current;
     if (!container) return;
 
+    wasOpenRef.current = true;
+    previouslyFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     const getFocusable = (): HTMLElement[] =>
-      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => el.offsetParent !== null,
-      );
+      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+        if (el.closest('[hidden], [aria-hidden="true"]')) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden';
+      });
 
     const focusable = getFocusable();
     focusable[0]?.focus();
@@ -39,7 +53,8 @@ export function useMobileDrawerFocusTrap({
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        e.stopPropagation();
+        onCloseRef.current();
         return;
       }
 
@@ -62,12 +77,14 @@ export function useMobileDrawerFocusTrap({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, containerRef, onClose]);
+  }, [isOpen, containerRef]);
 
-  // Return focus to the trigger element when the drawer closes.
+  // Return focus to the trigger element only when a previously open drawer closes.
   useEffect(() => {
-    if (!isOpen) {
-      triggerRef.current?.focus();
+    if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const target = triggerRef.current ?? previouslyFocusedRef.current;
+      if (target?.isConnected) target.focus();
     }
   }, [isOpen, triggerRef]);
 }
