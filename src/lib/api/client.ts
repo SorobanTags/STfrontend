@@ -1,16 +1,24 @@
 // lib/api/client.ts
 import axios, { AxiosError } from 'axios';
 
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+
+export const AUTH_TOKEN_KEY = 'sorobanlard_token';
+
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1',
-  headers: { 'Content-Type': 'application/json' },
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
   timeout: 20_000,
 });
 
 // ─── Request interceptor: attach auth token ───────────────────────────────
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('sorobanlard_token');
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
     if (token) config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -20,7 +28,7 @@ apiClient.interceptors.request.use((config) => {
 const MAX_RETRIES = 3;
 
 /** Status codes that are safe to retry. */
-const RETRYABLE_STATUSES = new Set([429, 503]);
+const RETRYABLE_STATUSES = new Set([408, 429, 502, 503, 504]);
 
 /** Status codes we must never retry (client errors). */
 const NO_RETRY_STATUSES = new Set([400, 401, 403, 404]);
@@ -70,7 +78,7 @@ apiClient.interceptors.response.use(
 
     // Redirect to login on 401 (only after retries are exhausted / not retryable)
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      localStorage.removeItem('sorobanlard_token');
+      localStorage.removeItem(AUTH_TOKEN_KEY);
       authRedirect.to('/login');
     }
 

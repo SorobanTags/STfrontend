@@ -8,19 +8,31 @@ import type { Category, Course } from '@/types';
  * Next can cache and de-duplicate them across a render pass, and they resolve to
  * null/[] on any failure — metadata must never be the reason a page 500s.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1').replace(/\/$/, '');
 
 /** Revalidate window for SEO reads, in seconds. */
 const REVALIDATE = 3600;
 
+function apiUrl(path: string): string {
+  return `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function unwrapData<T>(body: unknown): T | null {
+  if (!isRecord(body) || !('data' in body)) return null;
+  return (body.data as T) ?? null;
+}
+
 export async function getCourseForMetadata(id: string): Promise<Course | null> {
   try {
-    const res = await fetch(`${API_URL}/courses/${encodeURIComponent(id)}`, {
+    const res = await fetch(apiUrl(`/courses/${encodeURIComponent(id)}`), {
       next: { revalidate: REVALIDATE },
     });
     if (!res.ok) return null;
-    const body = await res.json();
-    return (body?.data as Course) ?? null;
+    return unwrapData<Course>(await res.json());
   } catch {
     return null;
   }
@@ -34,16 +46,19 @@ export async function getCoursesForSitemap(limit = 200): Promise<Course[]> {
     let totalPages = 1;
 
     while (page <= totalPages) {
-      const res = await fetch(`${API_URL}/courses?page=${page}&limit=${limit}`, {
+      const res = await fetch(apiUrl(`/courses?page=${page}&limit=${limit}`), {
         next: { revalidate: REVALIDATE },
       });
       if (!res.ok) return courses;
 
-      const body = await res.json();
-      const pageData = body?.data;
-      if (!Array.isArray(pageData?.data)) return courses;
+      const body = (await res.json()) as unknown;
+      const pageData = unwrapData<{
+        data?: Course[];
+        meta?: { totalPages?: number };
+      }>(body);
+      if (!pageData || !Array.isArray(pageData.data)) return courses;
 
-      courses.push(...(pageData.data as Course[]));
+      courses.push(...pageData.data);
       totalPages = Number(pageData.meta?.totalPages) || page;
       page += 1;
     }
@@ -62,15 +77,14 @@ export async function getCoursesForSitemap(limit = 200): Promise<Course[]> {
  * loading. Revocation must be current, so the response is never cached. Resolves to null on any
  * failure or timeout so the page can show its "not found" state instead of hanging.
  */
-export async function getCertificateVerification(id: string): Promise<any | null> {
+export async function getCertificateVerification(id: string): Promise<unknown | null> {
   try {
-    const res = await fetch(`${API_URL}/certificates/verify/${encodeURIComponent(id)}`, {
+    const res = await fetch(apiUrl(`/certificates/verify/${encodeURIComponent(id)}`), {
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
-    const body = await res.json();
-    return body?.data ?? null;
+    return unwrapData<unknown>(await res.json());
   } catch {
     return null;
   }
@@ -79,13 +93,13 @@ export async function getCertificateVerification(id: string): Promise<any | null
 /** Public course categories used to build crawlable filtered course pages. */
 export async function getCategoriesForSitemap(): Promise<Category[]> {
   try {
-    const res = await fetch(`${API_URL}/courses/categories`, {
+    const res = await fetch(apiUrl('/courses/categories'), {
       next: { revalidate: REVALIDATE },
     });
     if (!res.ok) return [];
 
-    const body = await res.json();
-    return Array.isArray(body?.data) ? (body.data as Category[]) : [];
+    const data = unwrapData<unknown>(await res.json());
+    return Array.isArray(data) ? (data as Category[]) : [];
   } catch {
     return [];
   }
