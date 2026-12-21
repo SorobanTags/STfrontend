@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import { SearchBar } from '@/components/search/SearchBar';
 import { FilterPanel } from '@/components/search/FilterPanel';
@@ -15,7 +15,16 @@ import {
 } from '@/components/search/SearchResultsLoadingState';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { Pagination } from '@/components/ui/Pagination';
-import { useSearchStore, durationToBucket, DEFAULT_PRICE_RANGE } from '@/lib/hooks/use-search-store';
+import {
+  useSearchStore,
+  durationToBucket,
+  DEFAULT_PRICE_RANGE,
+  type SearchSnapshot,
+} from '@/lib/hooks/use-search-store';
+import {
+  buildSearchPageParams,
+  parseSearchPageParams,
+} from '@/lib/search/search-page-params';
 import { fuzzyFilter } from '@/lib/search/fuzzy-search';
 import type { Course } from '@/types';
 
@@ -35,7 +44,7 @@ const MOCK_COURSES: Course[] = [
     platformFeePercent: 10,
     status: 'ACTIVE',
     totalLessons: 24,
-    totalDuration: 1440,
+    totalDuration: 43200,
     totalEnrollments: 156,
     totalRevenue: 779844,
     txHash: null,
@@ -67,7 +76,7 @@ const MOCK_COURSES: Course[] = [
     platformFeePercent: 10,
     status: 'ACTIVE',
     totalLessons: 18,
-    totalDuration: 1080,
+    totalDuration: 18000,
     totalEnrollments: 234,
     totalRevenue: 818166,
     txHash: null,
@@ -99,7 +108,7 @@ const MOCK_COURSES: Course[] = [
     platformFeePercent: 10,
     status: 'ACTIVE',
     totalLessons: 30,
-    totalDuration: 1800,
+    totalDuration: 28800,
     totalEnrollments: 89,
     totalRevenue: 533911,
     txHash: null,
@@ -130,7 +139,7 @@ const MOCK_COURSES: Course[] = [
     platformFeePercent: 10,
     status: 'ACTIVE',
     totalLessons: 20,
-    totalDuration: 1200,
+    totalDuration: 6000,
     totalEnrollments: 178,
     totalRevenue: 801422,
     txHash: null,
@@ -162,7 +171,7 @@ const MOCK_COURSES: Course[] = [
     platformFeePercent: 10,
     status: 'ACTIVE',
     totalLessons: 16,
-    totalDuration: 960,
+    totalDuration: 12600,
     totalEnrollments: 267,
     totalRevenue: 1067733,
     txHash: null,
@@ -182,6 +191,10 @@ const MOCK_COURSES: Course[] = [
 ];
 
 const CATEGORIES = Array.from(new Set(MOCK_COURSES.map((c) => c.category)));
+
+function filterSignature(snapshot: SearchSnapshot): string {
+  return JSON.stringify(snapshot);
+}
 
 function SearchPageFallback() {
   return (
@@ -215,12 +228,12 @@ export default function SearchPage() {
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const {
     query,
     setQuery,
     sortBy,
     selectedCategories,
-    toggleCategory,
     selectedLevels,
     selectedDurations,
     priceRange,
@@ -231,22 +244,79 @@ function SearchPageContent() {
 
   const filterCount = activeFilterCount();
 
-  const initialQuery = searchParams.get('q') || '';
-  const initialCategory = searchParams.get('category') || '';
-
   const [currentPage, setCurrentPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize search from URL params
+  const searchParamsString = searchParams.toString();
+  const currentSnapshot = useMemo<SearchSnapshot>(
+    () => ({
+      query,
+      sortBy,
+      selectedCategories,
+      selectedLevels,
+      selectedDurations,
+      priceRange,
+      minRating,
+    }),
+    [
+      query,
+      sortBy,
+      selectedCategories,
+      selectedLevels,
+      selectedDurations,
+      priceRange,
+      minRating,
+    ],
+  );
+  const currentSignature = filterSignature(currentSnapshot);
+  const appliedUrlRef = useRef<string | null>(null);
+  const lastSignatureRef = useRef<string | null>(null);
+  const skipUrlWriteRef = useRef(false);
+
+  // The URL is the source of truth: parse it into the store and pagination state.
   useEffect(() => {
-    if (initialQuery) {
-      useSearchStore.setState({ query: initialQuery });
+    if (appliedUrlRef.current === searchParamsString) return;
+    appliedUrlRef.current = searchParamsString;
+    skipUrlWriteRef.current = true;
+
+    const parsed = parseSearchPageParams(searchParams);
+    const { page, ...snapshot } = parsed;
+    useSearchStore.setState(snapshot);
+    lastSignatureRef.current = filterSignature(snapshot);
+    setCurrentPage(page);
+  }, [searchParams, searchParamsString]);
+
+  // Reset to the first page whenever the filters change, but keep a page
+  // supplied by the URL when only the URL (not the store) changed.
+  useEffect(() => {
+    if (lastSignatureRef.current === null) {
+      lastSignatureRef.current = currentSignature;
+      return;
     }
-    if (initialCategory && !selectedCategories.includes(initialCategory)) {
-      toggleCategory(initialCategory);
+    if (lastSignatureRef.current !== currentSignature) {
+      lastSignatureRef.current = currentSignature;
+      setCurrentPage(1);
     }
-  }, [initialQuery, initialCategory, selectedCategories, toggleCategory]);
+  }, [currentSignature]);
+
+  // Reflect active filters and pagination back into a canonical shareable URL.
+  useEffect(() => {
+    if (skipUrlWriteRef.current) {
+      skipUrlWriteRef.current = false;
+      return;
+    }
+
+    const nextSearch = buildSearchPageParams({ ...currentSnapshot, page: currentPage }).toString();
+    if (nextSearch === appliedUrlRef.current) return;
+
+    appliedUrlRef.current = nextSearch;
+    router.replace(nextSearch ? `/search?${nextSearch}` : '/search', { scroll: false });
+  }, [
+    currentSnapshot,
+    currentPage,
+    router,
+  ]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -257,11 +327,6 @@ function SearchPageContent() {
 
     return () => window.clearTimeout(timeoutId);
   }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy, currentPage]);
-
-  // Reset to the first page whenever the effective result set changes.
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy]);
 
   // Filter and sort courses
   const filteredCourses = useMemo(() => {
@@ -343,6 +408,13 @@ function SearchPageContent() {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const paginatedCourses = filteredCourses.slice(startIndex, endIndex);
+
+  // Keep the page in range after filtering reduces the result set.
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   // Terms fed to the "Did you mean…" spelling suggestion.
   const suggestionDictionary = useMemo(() => {
