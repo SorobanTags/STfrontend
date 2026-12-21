@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { FilterPanel } from './FilterPanel';
 import { Button } from '@/components/ui/Button';
 import { useSearchStore } from '@/lib/hooks/use-search-store';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 import { cn } from '@/lib/utils';
 import type { Course } from '@/types';
 
@@ -14,33 +15,49 @@ interface FilterDrawerProps {
   courses: Course[];
   /** Number of results the current filters resolve to, shown on the apply button. */
   resultCount: number;
+  /** Element that opened the drawer; focus returns here when it closes. */
+  triggerRef?: RefObject<HTMLElement>;
 }
 
-export function FilterDrawer({ open, onClose, courses, resultCount }: FilterDrawerProps) {
+export function FilterDrawer({
+  open,
+  onClose,
+  courses,
+  resultCount,
+  triggerRef,
+}: FilterDrawerProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const fallbackTriggerRef = useRef<HTMLElement>(null);
   const clearFilters = useSearchStore((s) => s.clearFilters);
 
-  // Escape-to-close, focus trap entry, and body-scroll lock while open.
+  useMobileDrawerFocusTrap({
+    isOpen: open,
+    containerRef: panelRef,
+    triggerRef: triggerRef ?? fallbackTriggerRef,
+    onClose,
+  });
+
+  // Lock body scroll while open and keep the closed drawer inert.
   useEffect(() => {
-    if (!open) return;
+    const root = rootRef.current;
+    if (!root) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
+    if (open) {
+      root.removeAttribute('inert');
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = previousOverflow;
+      };
+    }
 
-    document.addEventListener('keydown', handleKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open, onClose]);
+    root.setAttribute('inert', '');
+  }, [open]);
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         'fixed inset-0 z-50 lg:hidden',
         open ? 'pointer-events-auto' : 'pointer-events-none',
@@ -61,6 +78,7 @@ export function FilterDrawer({ open, onClose, courses, resultCount }: FilterDraw
       {/* Panel */}
       <div
         ref={panelRef}
+        id="mobile-filter-drawer"
         role="dialog"
         aria-modal="true"
         aria-label="Filter courses"

@@ -45,14 +45,13 @@ describe('use-search-store', () => {
   });
 
   describe('durationToBucket', () => {
-    it('maps boundary values correctly', () => {
+    it('maps second boundaries using the shared 3h and 7h thresholds', () => {
       expect(durationToBucket(0)).toBe('short');
-      expect(durationToBucket(179)).toBe('short');
-      expect(durationToBucket(180)).toBe('medium');
-      expect(durationToBucket(599)).toBe('medium');
-      expect(durationToBucket(600)).toBe('medium');
-      expect(durationToBucket(601)).toBe('long');
-      expect(durationToBucket(1000)).toBe('long');
+      expect(durationToBucket(3 * 3600 - 1)).toBe('short');
+      expect(durationToBucket(3 * 3600)).toBe('medium');
+      expect(durationToBucket(7 * 3600 - 1)).toBe('medium');
+      expect(durationToBucket(7 * 3600)).toBe('long');
+      expect(durationToBucket(100 * 3600)).toBe('long');
     });
   });
 

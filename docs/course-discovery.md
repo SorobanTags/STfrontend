@@ -52,6 +52,10 @@ Filter boundaries (defined in `matchesPrice` and `matchesDuration`):
 - Over $50: `price > 50`
 - Short: `< 3` hours, Medium: `3` to `< 7` hours, Long: `>= 7` hours
 - `Course.totalDuration` is in **seconds**, so duration thresholds use 3 × 3600 and 7 × 3600.
+- The `/search` duration filter (`src/lib/hooks/use-search-store.ts`) reuses the same
+  `durationBucket` helper from `src/lib/course-discovery.ts`, so both pages classify courses
+  identically (including boundary values at exactly 3 h and 7 h) and label buckets with the
+  matching ranges.
 
 Sort tie-breakers: `rated` falls back to review count then enrollments; `popular` uses
 `totalEnrollments` with `_count.enrollments` as a legacy fallback, then rating; `newest` uses
@@ -60,9 +64,16 @@ Sort tie-breakers: `rated` falls back to review count then enrollments; `popular
 ## Accessibility and interaction
 
 - Active filters are shown as removable chips; `Clear all` resets search, filters, and sort.
-- The result count is announced through a `role="status"` live region.
+- The result count is announced through an atomic `role="status"` live region
+  (`aria-live="polite"`, `aria-atomic="true"`).
 - Sidebar filter buttons expose `aria-pressed`; the mobile filter drawer is a labelled modal
   dialog (`role="dialog"`, `aria-modal="true"`) and closes with `Escape`.
+- The mobile Filters button exposes `aria-expanded` and `aria-controls="mobile-filter-drawer"`.
+  While the drawer is closed it is `aria-hidden` and `inert`, so its controls stay out of the
+  tab order and accessibility tree.
+- Opening the mobile drawer moves focus to its first control, traps `Tab`/`Shift+Tab` within the
+  panel, and locks body scroll. Closing it (including with `Escape`) restores focus to the
+  trigger button, or to the element that was focused before opening if no trigger ref is given.
 - The mobile Filters button shows the number of active sidebar filters (search and sort are
   excluded).
 - `Pagination` receives `updateUrl={false}` because the browse page updates the URL itself.
@@ -85,5 +96,8 @@ Other behaviour:
   badge when an original price is higher than the current price.
 
 Tests: `src/lib/course-discovery.test.ts`,
-`src/app/courses/__tests__/CourseBrowseClient.test.tsx`, and
-`src/components/courses/CourseCard.test.tsx`.
+`src/lib/hooks/use-search-store.test.ts`,
+`src/app/courses/__tests__/CourseBrowseClient.test.tsx`,
+`src/components/courses/CourseCard.test.tsx`,
+`src/lib/hooks/use-focus-trap.test.tsx`, and
+`src/components/search/FilterDrawer.test.tsx`.
