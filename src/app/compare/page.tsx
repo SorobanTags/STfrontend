@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Star, Clock, BookOpen, Award, User } from 'lucide-react';
-import { useCompareStore } from '@/lib/hooks/use-compare-store';
+import { useCompareHydrated, useCompareStore } from '@/lib/hooks/use-compare-store';
 import { formatUsdc, formatCourseDuration, cn } from '@/lib/utils';
 
 const BLUR_DATA_URL =
@@ -16,14 +16,17 @@ export default function ComparePage() {
   const courses = useCompareStore((state) => state.courses);
   const remove = useCompareStore((state) => state.remove);
   const clear = useCompareStore((state) => state.clear);
+  const hydrated = useCompareHydrated();
 
+  // Only redirect once the saved list has been restored; before hydration the
+  // list is always empty, which used to bounce a reload of /compare to /courses.
   useEffect(() => {
-    if (courses.length === 0) {
+    if (hydrated && courses.length === 0) {
       router.push('/courses');
     }
-  }, [courses.length, router]);
+  }, [hydrated, courses.length, router]);
 
-  if (courses.length === 0) {
+  if (!hydrated || courses.length === 0) {
     return null;
   }
 

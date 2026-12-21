@@ -31,7 +31,8 @@ describe('useTwoFactorCode', () => {
       valid = result.current.validate();
     });
     expect(valid).toBe(false);
-    expect(result.current.error).toBeTruthy();
+    // The first schema issue, not zod 4's JSON dump of every issue.
+    expect(result.current.error).toBe('Code must be 6 digits.');
   });
 
   it('clears the error when the code changes', () => {

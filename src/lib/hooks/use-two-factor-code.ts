@@ -48,7 +48,7 @@ export function useTwoFactorCode({
       setError(null);
       return true;
     } catch (err: any) {
-      setError(err.errors?.[0]?.message || err.message || 'Invalid code format');
+      setError(err.issues?.[0]?.message || err.message || 'Invalid code format');
       return false;
     }
   }, [allowBackupCode, code]);

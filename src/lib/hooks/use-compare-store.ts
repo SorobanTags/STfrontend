@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Course } from '@/types';
@@ -39,3 +40,20 @@ export const useCompareStore = create<CompareStore>()(
     }
   )
 );
+
+/**
+ * True once the persisted comparison list has been read back from localStorage.
+ * The server render (and the first client render) always see an empty list,
+ * so callers must not treat "empty" as final until this is true.
+ */
+export function useCompareHydrated(): boolean {
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = useCompareStore.persist.onFinishHydration(() => setHydrated(true));
+    if (useCompareStore.persist.hasHydrated()) setHydrated(true);
+    return unsubscribe;
+  }, []);
+
+  return hydrated;
+}

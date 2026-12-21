@@ -31,7 +31,7 @@ export function TwoFactorLogin({ onVerify, onCancel, isLoading = false }: TwoFac
         twoFactorCodeSchema.parse({ code });
       }
     } catch (err: any) {
-      setError(err.errors?.[0]?.message || err.message || 'Invalid code format');
+      setError(err.issues?.[0]?.message || err.message || 'Invalid code format');
       return;
     }
 

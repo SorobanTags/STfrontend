@@ -19,6 +19,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
-  console.info('[Analytics Stub]', payload);
-  return NextResponse.json({ ok: true, received: payload }, { status: 202 });
+  const parsed = webVitalSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        error: 'Invalid web-vitals payload',
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+      { status: 400 },
+    );
+  }
+
+  // Only the validated, known fields are logged; unknown keys are stripped and
+  // the raw request body is never echoed back to the client.
+  console.info('[Analytics Stub]', parsed.data);
+  return NextResponse.json({ ok: true }, { status: 202 });
 }
