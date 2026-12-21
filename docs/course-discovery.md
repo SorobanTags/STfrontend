@@ -26,6 +26,33 @@ Filter and sort changes use `router.replace(..., { scroll: false })` and remove 
 return to the first page. Pagination updates only `page` (and omits it for page 1). A page
 number past the end of the results is rewritten to the last available page.
 
+## `/search` URL state
+
+The legacy search page at `/search` uses the same shareable-URL approach. Its query string is
+parsed and serialized by `src/lib/search/search-page-params.ts`; the URL is the source of truth
+when the page loads and filter changes write a canonical URL back with
+`router.replace(..., { scroll: false })`.
+
+| Param | Accepted values | Default |
+|---|---|---|
+| `q` | Any trimmed string | empty |
+| `category` | Repeatable category names | empty |
+| `level` | Repeatable `Beginner`, `Intermediate`, `Advanced` | empty |
+| `duration` | Repeatable `short`, `medium`, `long` | empty |
+| `minPrice` | Cents from `0` to `10000` | `0` |
+| `maxPrice` | Cents from `0` to `10000` (bounded below by `minPrice`) | unbounded |
+| `rating` | Number from `0` to `5` (minimum rating) | `0` |
+| `sort` | `relevance`, `rating`, `popular`, `newest`, `price-low`, `price-high` | `relevance` |
+| `page` | Positive integer | `1` |
+
+Default values are omitted from the canonical URL, unknown enum values are dropped, and the
+initial URL is normalized. Filter changes reset `page` to `1` unless the page was supplied by
+the URL itself.
+
+Duration filtering in `/search` uses `durationToBucket` from `use-search-store`, which delegates
+to `getDurationBucket` in `course-discovery`. Both `/search` and `/courses` therefore bucket
+`Course.totalDuration` (seconds) with the same 3h/7h boundaries and labels.
+
 ## Filtering, sorting, and pagination
 
 The course list endpoint only understands `category`, `level`, `search`, `page`, and `limit`.

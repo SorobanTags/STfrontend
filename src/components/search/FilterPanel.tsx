@@ -7,6 +7,8 @@ import {
   DURATION_BUCKETS,
   durationToBucket,
   DEFAULT_PRICE_RANGE,
+  MAX_PRICE_FILTER_CENTS,
+  type DurationBucket,
   type SortOption,
   type PriceRange,
 } from '@/lib/hooks/use-search-store';
@@ -40,7 +42,7 @@ const PRICE_OPTIONS: { label: string; range: PriceRange }[] = [
 
 // Slider bounds in cents. `max: null` on the store range maps to PRICE_SLIDER_MAX.
 const PRICE_SLIDER_MIN = 0;
-const PRICE_SLIDER_MAX = 10000;
+const PRICE_SLIDER_MAX = MAX_PRICE_FILTER_CENTS;
 const PRICE_SLIDER_STEP = 100;
 const PRICE_DEBOUNCE_MS = 300;
 
@@ -220,7 +222,7 @@ export function FilterPanel({ courses, showSort = true, className }: FilterPanel
   const countByCategory = (category: string) =>
     courses.filter((c) => c.category === category).length;
   const countByLevel = (level: string) => courses.filter((c) => c.level === level).length;
-  const countByDuration = (bucket: string) =>
+  const countByDuration = (bucket: DurationBucket) =>
     courses.filter((c) => durationToBucket(c.totalDuration) === bucket).length;
 
   return (

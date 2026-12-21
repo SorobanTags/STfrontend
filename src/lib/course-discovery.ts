@@ -92,20 +92,19 @@ export function matchesPrice(price: number, filter: CoursePriceFilter): boolean 
   }
 }
 
-export function matchesDuration(totalSeconds: number, filter: CourseDurationFilter): boolean {
-  switch (filter) {
-    case 'short':
-      return totalSeconds < SHORT_COURSE_MAX_EXCLUSIVE_SECONDS;
-    case 'medium':
-      return (
-        totalSeconds >= SHORT_COURSE_MAX_EXCLUSIVE_SECONDS &&
-        totalSeconds < MEDIUM_COURSE_MAX_EXCLUSIVE_SECONDS
-      );
-    case 'long':
-      return totalSeconds >= MEDIUM_COURSE_MAX_EXCLUSIVE_SECONDS;
-    default:
-      return true;
+export function getDurationBucket(totalSeconds: number): Exclude<CourseDurationFilter, ''> {
+  if (Number.isNaN(totalSeconds) || totalSeconds < SHORT_COURSE_MAX_EXCLUSIVE_SECONDS) {
+    return 'short';
   }
+  if (totalSeconds < MEDIUM_COURSE_MAX_EXCLUSIVE_SECONDS) {
+    return 'medium';
+  }
+  return 'long';
+}
+
+export function matchesDuration(totalSeconds: number, filter: CourseDurationFilter): boolean {
+  if (filter === '') return true;
+  return getDurationBucket(totalSeconds) === filter;
 }
 
 export function durationBucket(totalSeconds: number): Exclude<CourseDurationFilter, ''> {

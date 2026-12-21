@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   useSearchStore,
+  DURATION_BUCKETS,
   durationToBucket,
   normalizeSearchText,
   isEmptySnapshot,

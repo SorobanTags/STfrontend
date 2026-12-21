@@ -3,6 +3,7 @@ import {
   applyCourseDiscovery,
   dedupeCourses,
   getActiveFilterCount,
+  getDurationBucket,
   getDurationFilterLabel,
   getPriceFilterLabel,
   matchesDuration,
@@ -153,6 +154,19 @@ describe('matchesDuration', () => {
     expect(matchesDuration(7 * 3600, 'long')).toBe(true);
     expect(matchesDuration(100 * 3600, 'long')).toBe(true);
     expect(matchesDuration(7 * 3600 - 1, 'long')).toBe(false);
+  });
+
+  it('accepts every duration when no bucket is selected', () => {
+    expect(matchesDuration(0, '')).toBe(true);
+    expect(matchesDuration(12 * 3600, '')).toBe(true);
+  });
+
+  it('derives the same bucket that matchesDuration filters by', () => {
+    for (const totalSeconds of [0, 3 * 3600 - 1, 3 * 3600, 7 * 3600 - 1, 7 * 3600]) {
+      const bucket = getDurationBucket(totalSeconds);
+      expect(matchesDuration(totalSeconds, bucket)).toBe(true);
+    }
+    expect(getDurationBucket(Number.NaN)).toBe('short');
   });
 });
 
