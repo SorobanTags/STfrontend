@@ -287,6 +287,30 @@ describe('ShoppingCart Integration Tests', () => {
       expect(screen.getByText('$39.99')).toBeInTheDocument();
     });
 
+    it('applies a promo code that belongs to the second course in the cart (#200)', async () => {
+      const { rerender } = render(<ShoppingCart />);
+
+      useCartStore.getState().addItem(mockCourse1); // $49.99
+      useCartStore.getState().addItem(mockCourse2); // $79.99
+      rerender(<ShoppingCart />);
+
+      vi.mocked(promoCodesApi.validate).mockImplementation(async (_code: string, courseId: string) => {
+        if (courseId !== mockCourse2.id) throw new Error('Promo code does not apply to this course');
+        return { code: 'COURSE2', discountType: 'PERCENTAGE', discountValue: 10 } as any;
+      });
+
+      await user.type(screen.getByPlaceholderText(/enter code/i), 'course2');
+      await user.click(screen.getByRole('button', { name: /apply/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/promo applied/i)).toBeInTheDocument();
+      });
+      expect(promoCodesApi.validate).toHaveBeenCalledWith('COURSE2', mockCourse1.id);
+      expect(promoCodesApi.validate).toHaveBeenCalledWith('COURSE2', mockCourse2.id);
+      // 10% of the $79.99 course, not of the first course.
+      expect(screen.getByText(/saving \$8\.00/i)).toBeInTheDocument();
+    });
+
     it('applies valid fixed-amount promo code', async () => {
       const { rerender } = render(<ShoppingCart />);
       

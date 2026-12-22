@@ -1,5 +1,6 @@
 'use client';
 
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -67,8 +68,8 @@ function LoginForm() {
       const address = user.stellarAddress ?? user.email ?? user.id;
       setAuth(address, accessToken, user, values.rememberMe);
 
-      const callbackUrl = searchParams.get('callbackUrl');
-      router.push(callbackUrl ?? '/dashboard');
+      // Only same-site paths: an absolute callbackUrl would be an open redirect.
+      router.push(safeRedirectPath(searchParams.get('callbackUrl')));
     } catch (error) {
       if (error instanceof AxiosError) {
         const message =

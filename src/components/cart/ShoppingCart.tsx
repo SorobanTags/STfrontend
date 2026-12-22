@@ -88,17 +88,24 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
     setPromoError(null);
 
     try {
-      // Validate promo code - using first course ID for validation
       if (items.length === 0) return;
-      
-      const courseId = items[0].courseId;
-      const result = await promoCodesApi.validate(promoCode.toUpperCase(), courseId);
-      validatedItemsKey.current = itemIdsKey;
-      setAppliedPromo({ ...result, courseId });
-      setPromoCode('');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Invalid promo code';
-      setPromoError(message);
+
+      // Promo codes are issued per course, so try each course in the cart
+      // (not just the first) until one accepts the code.
+      const code = promoCode.toUpperCase();
+      let lastError: unknown = null;
+      for (const item of items) {
+        try {
+          const result = await promoCodesApi.validate(code, item.courseId);
+          validatedItemsKey.current = itemIdsKey;
+          setAppliedPromo({ ...result, courseId: item.courseId });
+          setPromoCode('');
+          return;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      setPromoError(lastError instanceof Error ? lastError.message : 'Invalid promo code');
     } finally {
       setIsValidatingPromo(false);
     }

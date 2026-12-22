@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { getCategoriesForSitemap } from '@/lib/api/server';
-import { CATEGORY_META, getCategoryMeta } from '@/lib/category-meta';
+import { CATEGORY_META, categorySlug, getCategoryMeta } from '@/lib/category-meta';
 import { buildMetadata } from '@/lib/seo';
 import type { Category } from '@/types';
 
@@ -24,7 +24,7 @@ interface CategoryCard {
 
 function toCategoryCards(categories: Category[]): CategoryCard[] {
   return categories.map((cat) => {
-    const slug = cat.name.toLowerCase().replace(/\s+/g, '-');
+    const slug = categorySlug(cat.name);
     const meta = getCategoryMeta(slug);
     return { slug, name: cat.name, icon: meta.icon, description: meta.description, count: cat.count };
   });
