@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -839,6 +839,46 @@ export default function NewCoursePage() {
   const [txStep,  setTxStep]  = useState('');
   const [error,   setError]   = useState<string | null>(null);
   const [draftSaving, setDraftSaving] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+
+  // Persist the wizard to localStorage and bring it back after a reload.
+  // File objects can't be serialised, so uploads are left out of the draft.
+  const draftData = useMemo(
+    () => ({ ...data, thumbnailFile: null, promoVideoFile: null }),
+    [data],
+  );
+  const { restored, savedAt, saveNow, clearDraft } = useCourseDraftAutosave<CourseFormData>({
+    step,
+    data: draftData,
+    enabled: !loading,
+    storageKey: COURSE_DRAFT_STORAGE_KEY,
+  });
+  const draftApplied = useRef(false);
+
+  useEffect(() => {
+    if (!restored || draftApplied.current) return;
+    draftApplied.current = true;
+    const restoredStep = Math.min(Math.max(Number(restored.step) || 1, 1), STEPS.length);
+    setData({
+      ...INITIAL_DATA,
+      ...restored.data,
+      sections: restored.data?.sections?.length ? restored.data.sections : INITIAL_DATA.sections,
+      thumbnailFile: null,
+      promoVideoFile: null,
+    });
+    setStep(restoredStep);
+    setSaved(restoredStep);
+    setRestoredAt(restored.savedAt ?? Date.now());
+  }, [restored]);
+
+  const startOver = () => {
+    clearDraft();
+    setData(INITIAL_DATA);
+    setStep(1);
+    setSaved(0);
+    setRestoredAt(null);
+    setErrors({});
+  };
 
   const courseId = generateCourseId(data.category || 'COURSE');
 
@@ -851,7 +891,7 @@ export default function NewCoursePage() {
     setDraftSaving(true);
     try {
       // Persist to localStorage as draft (real save would hit API)
-      localStorage.setItem('sorobanlard_course_draft', JSON.stringify({ step, data }));
+      saveNow();
       setSaved(step);
     } finally {
       setDraftSaving(false);
@@ -922,7 +962,7 @@ export default function NewCoursePage() {
       setTxStep('Submitting for review…');
       await coursesApi.submitForReview(courseId);
 
-      localStorage.removeItem('sorobanlard_course_draft');
+      clearDraft();
       router.push('/dashboard/instructor');
     } catch (err: any) {
       setError(err?.message ?? 'Something went wrong. Please try again.');
@@ -949,7 +989,18 @@ export default function NewCoursePage() {
       </p>
 
       {/* Step indicator */}
-      <StepIndicator current={step} saved={saved} />
+      <StepIndicator current={step} saved={saved} savedAt={savedAt} />
+
+      {restoredAt !== null && (
+        <div role="status" className="mb-5 flex items-center gap-3 rounded-xl border border-saffron-100 bg-saffron-50 p-3 text-sm text-ink-700">
+          <span>
+            Restored your draft from {new Date(restoredAt).toLocaleString()}. Re-attach any thumbnail or video files.
+          </span>
+          <button type="button" onClick={startOver} className="ml-auto text-xs font-semibold text-saffron-700 underline">
+            Start over
+          </button>
+        </div>
+      )}
 
       {/* Error banner */}
       {error && (

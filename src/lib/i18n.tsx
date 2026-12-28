@@ -35,7 +35,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en');
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    // Storage can be blocked (privacy settings, sandboxed iframes) and then
+    // throws on access; fall back to the default locale instead of crashing.
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
     if (saved === 'en' || saved === 'fr') setLocaleState(saved);
   }, []);
 
@@ -45,7 +52,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch {
+      // Not persisted when storage is unavailable; the switch still applies.
+    }
   };
 
   const value = useMemo<I18nContextValue>(

@@ -24,8 +24,12 @@ export const formatTimestamp = (timestamp: number): number => {
 const sortByTimestamp = (notes: ExportableNote[]) =>
   [...notes].sort((a, b) => formatTimestamp(a.timestamp) - formatTimestamp(b.timestamp));
 
+// Decompose accented letters and drop the combining marks first, so
+// "Pâtisserie" becomes "patisserie" instead of losing the letter entirely.
 const slugify = (value: string) =>
   value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
