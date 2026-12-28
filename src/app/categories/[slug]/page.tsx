@@ -7,6 +7,7 @@ import { coursesApi } from '@/lib/api/services';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { CategoryHero, getCategoryMeta, CATEGORY_META } from '@/components/category/CategoryHero';
 import { CategorySortSelect } from '@/components/category/CategorySortSelect';
+import { categorySlug, resolveCategoryName } from '@/lib/category-meta';
 import { cn } from '@/lib/utils';
 import type { Course, Category } from '@/types';
 
@@ -16,7 +17,7 @@ export async function generateStaticParams() {
   try {
     const categories: Category[] = await coursesApi.getCategories();
     return categories.map((cat) => ({
-      slug: cat.name.toLowerCase().replace(/\s+/g, '-'),
+      slug: categorySlug(cat.name),
     }));
   } catch {
     // Fall back to the known set so the build doesn't fail without an API
@@ -131,8 +132,15 @@ export default async function CategoryPage({
   const { slug } = params;
   const meta = getCategoryMeta(slug);
 
-  // Convert slug back to the API category name
-  const categoryName = meta.name;
+  // Convert slug back to the API category name using the real category list,
+  // so names that aren't plain Title Case still resolve (#202).
+  let apiCategories: Category[] = [];
+  try {
+    apiCategories = await coursesApi.getCategories();
+  } catch {
+    apiCategories = [];
+  }
+  const categoryName = resolveCategoryName(slug, apiCategories);
 
   // Fetch all courses in this category (up to 100 for static render)
   let courses: Course[] = [];

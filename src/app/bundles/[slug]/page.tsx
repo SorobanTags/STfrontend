@@ -1,5 +1,6 @@
 'use client';
 
+import { bundleTotals } from '@/lib/bundle-stats';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { BundleHero } from '@/components/bundles/BundleHero';
@@ -50,14 +51,8 @@ export default function BundlePage() {
   }
 
   /* ── derived values ──────────────────────────────────────────────────── */
-  const totalHours = bundle.courses.reduce(
-    (acc, c) => acc + ((c as any).totalHours ?? 0),
-    0,
-  );
-  const totalLectures = bundle.courses.reduce(
-    (acc, c) => acc + ((c as any).totalLectures ?? 0),
-    0,
-  );
+  // Hours from totalDuration (seconds) and lectures from totalLessons (#201).
+  const { totalHours, totalLectures } = bundleTotals(bundle.courses);
   const certificateCount = bundle.courses.filter(
     (c) => (c as any).hasCertificate,
   ).length;

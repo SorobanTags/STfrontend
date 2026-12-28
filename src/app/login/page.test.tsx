@@ -119,6 +119,27 @@ describe('LoginPage integration', () => {
     expect(mockPush).not.toHaveBeenCalledWith('/dashboard');
   });
 
+  it('ignores an off-site callbackUrl to prevent an open redirect (#199)', async () => {
+    const user = userEvent.setup();
+    mockGetSearchParam.mockImplementation((key: string) =>
+      key === 'callbackUrl' ? 'https://evil.example/phish' : null,
+    );
+    loginWithEmailMock.mockResolvedValue({
+      accessToken: 'token-123',
+      user: { id: 'user-1', email: 'student@example.com' },
+    } as any);
+    render(<LoginPage />);
+
+    await user.type(screen.getByLabelText(/email/i), 'student@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'password123');
+    await user.click(screen.getByRole('button', { name: /login/i }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    });
+    expect(mockPush).not.toHaveBeenCalledWith('https://evil.example/phish');
+  });
+
   it('redirects to the default destination when no callbackUrl is present', async () => {
     const user = userEvent.setup();
     mockGetSearchParam.mockReturnValue(null);
